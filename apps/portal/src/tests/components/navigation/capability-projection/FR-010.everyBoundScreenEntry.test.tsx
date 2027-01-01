@@ -78,6 +78,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J175: funds and the contribution link are not in the first-school profile.
   '/finance/funds',
   '/finance/contribution-links',
+  // FR-031.a, BM-061: pending registration, not in a release (no completion receipt yet).
+  '/finance/purchases', '/finance/suppliers',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/admin/progression-policy',

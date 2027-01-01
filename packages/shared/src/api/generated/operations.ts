@@ -12792,6 +12792,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/webhooks/{id}/deliveries/replay',
     tags: ['Integrations'],
   },
+  PurchasesController_board: {
+    method: 'GET',
+    path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
+  PurchasesController_currency: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases/currencies',
+    tags: ['Finance'],
+  },
+  PurchasesController_decide: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases/decisions',
+    tags: ['Finance'],
+  },
+  PurchasesController_submit: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
+  PurchasesController_supplier: {
+    method: 'POST',
+    path: '/api/v1/finance/suppliers',
+    tags: ['Finance'],
+  },
+  PurchasesController_suppliers: {
+    method: 'GET',
+    path: '/api/v1/finance/suppliers',
+    tags: ['Finance'],
+  },
   QueueStatusController_getStatus: {
     method: 'GET',
     path: '/api/v1/queues/status',

@@ -1,0 +1,113 @@
+{
+  "brief": "lead-b0101-procurement-2",
+  "verdict": "DONE",
+  "head": "00ee1397109089d79ca4d490d8d1a3eb8ac1cf6e (code head; the commit that adds this report follows it)",
+  "base": "origin/feature/base-procurement-2-20261231 at afe5dd73e9, origin/dev dddcf09693 merged once",
+  "items": [
+    {
+      "item": "J109",
+      "final": "no",
+      "missing": [
+        "Not on dev: no pull request by the brief.",
+        "backend/src/release-catalogue/release-catalogue.entries.ts (purchaseEntry): BP-PROCUREMENT-{REQUEST,SUPPLIER,CURRENCY}-001 are not registered requirement rows; the six operations are pending (BM-242), on no release list, refused by release runtimes.",
+        "merge-receipts/verifier-b0101-procurement-2.json is cited by the census entries and does not exist yet: independent verification is owed.",
+        "scripts/run-preflight-g3-4-postgres.mjs:161,170 and supabase/migrations/tests/preflight-g3-4.helper.mjs:359,378 keep dev's pins (453 operations, 504 tables); this branch adds operations and tables, so those pins are expected to move at landing. The preflight was not run.",
+        "Dart clients not regenerated (later step)."
+      ]
+    },
+    {
+      "item": "J110",
+      "final": "no",
+      "missing": [
+        "Not on dev: no pull request by the brief.",
+        "backend/src/release-catalogue/release-catalogue.entries.ts (purchaseEntry): BP-PROCUREMENT-{REQUEST,SUPPLIER,CURRENCY}-001 are not registered requirement rows; the six operations are pending (BM-242), on no release list, refused by release runtimes.",
+        "merge-receipts/verifier-b0101-procurement-2.json is cited by the census entries and does not exist yet: independent verification is owed.",
+        "scripts/run-preflight-g3-4-postgres.mjs:161,170 and supabase/migrations/tests/preflight-g3-4.helper.mjs:359,378 keep dev's pins (453 operations, 504 tables); this branch adds operations and tables, so those pins are expected to move at landing. The preflight was not run.",
+        "Dart clients not regenerated (later step)."
+      ]
+    },
+    {
+      "item": "Brief steps 1-4 and AC1",
+      "final": "yes",
+      "missing": []
+    }
+  ],
+  "step1": "git diff 9f402f1494 9d6ad8e439 against the base: every hand-written change of the build was present (the base was equal or newer); the three migrations were the same content renumbered. Nothing was copied from the build.",
+  "rules_fixed_failing_test_first": [
+    "Second factor: authorize() trusted the request snapshot; it now reads loadSessionElevation after the school lock.",
+    "Acting school: a grant at another school is never used; a person with grants at two schools works at the acting one.",
+    "Stored answers: the four POST routes are @ReplayedThrough a live duty, factor, nomination and own-school intent read.",
+    "Every refusal of the write paths carries provenNoEffect.",
+    "Currency: only the newest proposal of a currency is published or offered.",
+    "Version reviewed and authorship were already met (reviewed_lines under the lock, supplier revision, earlier editors refused)."
+  ],
+  "portal": "The screen's own step-up wrapper is removed (dev's transport confirms and resends once; covered by purchasing-step-up.test.ts). One intent per content until recorded, also through an undone edit; that test was written with its fix and not run red first.",
+  "tests": {
+    "backend src/purchases/purchases.spec.ts": "Tests: 35 passed, 35 total (10 of the new and touched ones failed before the fix)",
+    "backend release-catalogue, purchases, finance, validation, separation-of-duty, G3.3, G5.5, admission census": "Test Suites: 9 failed, 630 passed, 639 total; Tests: 12 failed, 8386 passed (all 12 names also fail on dev dddcf09693)",
+    "admission census --ci": "Tests: 3 passed, 3 total; no UNCLASSIFIED REFUSAL",
+    "supabase/migrations/tests/procurement_lifecycle.test.mjs": "# pass 1 # fail 0",
+    "portal full suite": "Test Files 14 failed | 3516 passed (3530); the same 41 failure lines come from those files on dev dddcf09693",
+    "portal src/pages/finance/purchases": "Tests 15 passed (15)",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0)",
+    "backend tsc --noEmit": "0 errors",
+    "census-pins --check": "PASS compiledBindings=3483 typedCatalogueBindings=452 cataloguedTenantRoutes=252, no REFUSED line",
+    "unbounded-queries, god-files": "PASS",
+    "gitleaks 8.30.1 origin/dev..HEAD": "no leaks found"
+  },
+  "reds_by_name": {
+    "backend_also_on_dev": [
+      "finance-payer-read-purpose > FR-012 ended payer relationship",
+      "BP-BLUEPRINT-0387-001 FR-001, FR-002, FR-003, FR-004, FR-006 (src/common/validation)",
+      "G3.6 release catalogue route census > hostile nested shape",
+      "PREFLIGHT G1.6 separation-of-duty census > classifies every catalogue entry exactly once",
+      "PREFLIGHT G3.3 enumeration; analytics.participation_definition.publish; students.picker.list",
+      "G3.3 wave a2 > analytics.participation_definition.publish admitting case"
+    ],
+    "portal_also_on_dev_files": [
+      "FR-010.prototypeModulesAbsent",
+      "AssessmentsManagement.quiz-journey",
+      "AssessmentsManagement",
+      "bindings-1 (operations-census, screen-states, screens-a11y)",
+      "portal-capability-id-census",
+      "teacherEntries.declarations",
+      "g52-receipt-census",
+      "env-projection",
+      "no-api-service-worker-cache",
+      "portal-csv-guard",
+      "portal-version-actions",
+      "attendance-wrappers.openapi"
+    ],
+    "scripts": [
+      "check-openapi-freshness: its nest build fails on src/common/testing/app-module-routes.spec-helper.ts (jest undefined); openapi.json was exported with the built app under the same placeholder env",
+      "check-wire-contract-roundtrip: baseline floors and platform_school_offers / hr_staff_assignments entries need --update (not purchasing; baseline untouched)",
+      "check-domain-persistence-contract and check-migration-rls: findings on platform_* and subscription_policy_drafts tables; none names a procurement or supplier table"
+    ]
+  },
+  "provisional": [
+    "Purchase requests are insert-only (no UPDATE grant), so the version reviewed is the line count.",
+    "A person with grants at two schools is narrowed to the acting school; with no acting school the request is refused. The earlier expectation 'two schools is always 403' in purchases.spec.ts changed accordingly.",
+    "An older currency proposal is refused with 409 and is not offered for publication.",
+    "The catalogue rows cite shared BP-PROCUREMENT-* ids as the lift left them, not one pending id per operation.",
+    "Migrations renumbered to 20261230031310, 031320, 031330 (after dev's newest 20261230031207); content unchanged."
+  ],
+  "hand_written": {
+    "merge 08cd7c32b6": "union of both sides in FR-010.everyBoundScreenEntry.test.tsx, separation-of-duty.census.spec.ts (one closing line added), G3.3.first-half-operations.spec.ts, release-list-cites-registered-rows test; dev's release-catalogue.entries.ts with this piece's purchaseEntry function and six calls re-inserted",
+    "after the merge (added/removed lines)": [
+      "12\t15\tapps/portal/src/pages/finance/purchases/PurchasingFlow.test.tsx",
+      "48\t0\tapps/portal/src/pages/finance/purchases/purchasing-step-up.test.ts",
+      "12\t21\tapps/portal/src/pages/finance/purchases/use-purchasing.ts",
+      "2\t0\tbackend/src/common/separation-of-duty.census.spec.ts",
+      "2\t0\tbackend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "46\t15\tbackend/src/purchases/purchase-access.helper.ts",
+      "30\t8\tbackend/src/purchases/purchase-board.helper.ts",
+      "14\t0\tbackend/src/purchases/purchase-currency.helper.ts",
+      "95\t0\tbackend/src/purchases/purchase-replay.helper.ts",
+      "11\t0\tbackend/src/purchases/purchases.controller.ts",
+      "17\t5\tbackend/src/purchases/purchases.service.ts",
+      "178\t4\tbackend/src/purchases/purchases.spec.ts",
+      "2\t0\tbackend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "3\t3\tscripts/wire-contract-inventory.json"
+    ]
+  }
+}

@@ -100,6 +100,46 @@ const PENDING_REGISTRATION = [
     binding: `${method} /api/v1/lms/governed/${path}`,
     ledger: 'BM-242',
   })),
+  // J109/J110 have no registered procurement row; BM-242, pending review
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  // Review: merge-receipts/verifier-b0101-procurement-2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.supplier.list',
+    requirement: 'BP-PROCUREMENT-SUPPLIER-001',
+    binding: 'GET /api/v1/finance/suppliers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.supplier.change',
+    requirement: 'BP-PROCUREMENT-SUPPLIER-001',
+    binding: 'POST /api/v1/finance/suppliers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase_currency.change',
+    requirement: 'BP-PROCUREMENT-CURRENCY-001',
+    binding: 'POST /api/v1/finance/purchases/currencies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.list',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'GET /api/v1/finance/purchases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.submit',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'POST /api/v1/finance/purchases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.decide',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'POST /api/v1/finance/purchases/decisions',
+    ledger: 'BM-242',
+  },
   // J143/J144/J190 BM-242: school review has no registered requirement; disabled.
   // Review: merge-receipts/verifier-codex-old-governance-a9a6d453e8.json
   // supervisor ruling 2026-12-23, owner confirms before main

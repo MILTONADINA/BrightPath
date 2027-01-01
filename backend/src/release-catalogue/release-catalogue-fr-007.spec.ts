@@ -732,6 +732,15 @@ const PINNED: Record<string, string> = {
   'timetable.version.student_projection_read':
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
+  // J109/J110: pending procurement bindings, BM-242.
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  'finance.supplier.list': 'GET /api/v1/finance/suppliers',
+  'finance.supplier.change': 'POST /api/v1/finance/suppliers',
+  'finance.purchase_currency.change':
+    'POST /api/v1/finance/purchases/currencies',
+  'finance.purchase.list': 'GET /api/v1/finance/purchases',
+  'finance.purchase.submit': 'POST /api/v1/finance/purchases',
+  'finance.purchase.decide': 'POST /api/v1/finance/purchases/decisions',
   // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
   // Feature 24 SV-10 (ledger BM-242): pinned as new ids.
   'school.institution_type.list':

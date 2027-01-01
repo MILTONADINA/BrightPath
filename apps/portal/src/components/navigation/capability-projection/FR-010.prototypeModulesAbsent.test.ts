@@ -110,6 +110,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // J109/J110 school board reads, BM-061. No completion receipt yet.
+      ['/finance/suppliers', 'BP-FIN-VIEW-001'],
+      ['/finance/purchases', 'BP-FIN-VIEW-001'],
       // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
       // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
       ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],

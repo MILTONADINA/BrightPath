@@ -71,6 +71,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Reversals", href: "/finance/collection/reversals", icon: UndoIcon },
   { label: "Finance Corrections", href: "/finance/adjustments/corrections", icon: RuleIcon },
   { label: "Ledger Reports", href: "/finance/adjustments/reports", icon: SummarizeIcon },
+  { label: "Suppliers", href: "/finance/suppliers", icon: ListAltIcon },
+  { label: "Purchase requests", href: "/finance/purchases", icon: ListAltIcon },
   { label: "Approve Corrections", href: "/finance/adjustments/corrections/approvals", icon: FactCheckIcon },
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Payment Status", href: "/finance/payment-status", icon: PointOfSaleIcon },

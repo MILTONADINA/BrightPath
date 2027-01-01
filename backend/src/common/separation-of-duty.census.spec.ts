@@ -299,6 +299,26 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'alumni.contribution.link-finance',
     proofs: ['src/finance/contribution-link-routes.http.spec.ts'],
   },
+  // J109/J110: school grant routes; BM-242.
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  // Review: merge-receipts/verifier-b0101-procurement-2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'finance.supplier.change',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase_currency.change',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase.submit',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase.decide',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -989,6 +1009,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.control.emergency_disable',
   'release.control.list_receipts',
   'sync.reconciliation.conflict_read',
+  'finance.supplier.list',
+  'finance.purchase.list',
   'finance.settlement.get',
   // Feature 21 P3-34: two reads, no second actor.
   'guardian.review.list',

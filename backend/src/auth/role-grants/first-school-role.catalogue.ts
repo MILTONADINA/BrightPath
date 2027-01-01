@@ -117,8 +117,23 @@ export type StaffAssistOperationId =
  * transition are separate capabilities held by different roles (LB-07).
  */
 export type ApprovalCapability = `${ListAOperationId}:APPROVE`;
+// FR-031.a: school-grant predicates only. Not list A, never projected as
+// first-school entitlements and not a release activation.
+const PURCHASING_DUTIES = new Map<string, FirstSchoolRole>([
+  ['finance.purchase.prepare', 'finance_preparer'],
+  ['finance.purchase.approve', 'finance_approver'],
+  ['finance.supplier.prepare', 'finance_preparer'],
+  ['finance.supplier.approve', 'finance_approver'],
+  ['finance.purchase_currency.prepare', 'finance_preparer'],
+  ['finance.purchase_currency.approve', 'finance_approver'],
+]);
+type PurchasingDuty =
+  `finance.${'purchase' | 'supplier' | 'purchase_currency'}.${'prepare' | 'approve'}`;
 export type RoleCapability =
-  ListAOperationId | ApprovalCapability | StaffAssistOperationId;
+  | ListAOperationId
+  | ApprovalCapability
+  | StaffAssistOperationId
+  | PurchasingDuty;
 
 /**
  * The financial transitions whose approval is a separate duty. The reversal
@@ -336,6 +351,8 @@ export function conflictingRoles(role: SchoolRole): SchoolRole[] {
 
 /** Roles whose closed capability list contains `capability`. */
 export function rolesHolding(capability: string): FirstSchoolRole[] {
+  const duty = PURCHASING_DUTIES.get(capability);
+  if (duty) return [duty];
   return FIRST_SCHOOL_ROLES.filter((role) =>
     (ROLE_CAPABILITIES[role] as readonly string[]).includes(capability),
   );

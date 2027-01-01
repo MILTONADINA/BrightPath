@@ -595,6 +595,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   LINKED_OPTION: ['academic.options.mine', 'academic.options.propose'],
   SCHOOL: [
+    // J109/J110: school grant routes; BM-242.
+    // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+    // Review: merge-receipts/verifier-b0101-procurement-2.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'finance.supplier.list',
+    'finance.supplier.change',
+    'finance.purchase_currency.change',
+    'finance.purchase.list',
+    'finance.purchase.submit',
+    'finance.purchase.decide',
     'academic.options.list',
     'academic.options.draft',
     'academic.options.publish',

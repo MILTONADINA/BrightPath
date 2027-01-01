@@ -94,10 +94,7 @@ function roleRuledIds(helperText, read) {
 
 // Staging-only operator reads never belong to the release route vocabulary.
 function stagingOperatorIds(text) {
-  return [
-    ...literals(declared(PLATFORM_ROUTES, text, 'PLATFORM_ROUTE_OPERATION_IDS'), 'PLATFORM_ROUTE_OPERATION_IDS'),
-    literal(declared(PLATFORM_ROUTES, text, 'FEATURE_CATALOGUE_READ'), 'FEATURE_CATALOGUE_READ'),
-  ];
+  return literals(declared(PLATFORM_ROUTES, text, 'PLATFORM_ROUTE_OPERATION_IDS'), 'PLATFORM_ROUTE_OPERATION_IDS');
 }
 
 /** What a non-restricted stack publishes to each role, from the source texts `read` returns. */

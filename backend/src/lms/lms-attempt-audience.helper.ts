@@ -37,7 +37,8 @@ export async function resolveAudienceVersion(
       where: { id: assignment.course_offering_id, tenant_id: tenantId },
       select: { course_id: true },
     });
-    if (!offering) return null;
+    // An offering of a university course has no legacy enrolment to match.
+    if (!offering?.course_id) return null;
     const enrolment = await prisma.student_course_enrollments.findFirst({
       where: {
         tenant_id: tenantId,

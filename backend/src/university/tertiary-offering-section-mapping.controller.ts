@@ -21,10 +21,9 @@ import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper'
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import {
-  requestGrantPrincipalId,
-  requestTenantId,
-} from '../common/request-identity';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
+import { offeringActorOf } from './university-offering-act.helper';
+import { mappingReplay } from './university-offering-replay.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateOfferingSectionMappingDto,
@@ -39,11 +38,6 @@ import {
   sectionChoices,
 } from './university-offering-section-mapping-choices.helper';
 import { UniversityOfferingSectionMappingService } from './university-offering-section-mapping.service';
-
-const actorOf = (req: RoleScopedRequest) => ({
-  tenantId: requestTenantId(req),
-  userId: requestGrantPrincipalId(req),
-});
 
 /**
  * Feature 89 FR-021: which class section a course offering is taught in. No
@@ -74,7 +68,7 @@ export class TertiaryOfferingSectionMappingController {
     @Query() query: MappingPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.list(actorOf(req).tenantId, org, query);
+    return this.service.list(offeringActorOf(req).tenantId, org, query);
   }
 
   @Get('offerings')
@@ -86,7 +80,12 @@ export class TertiaryOfferingSectionMappingController {
     @Query() query: MappingPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return offeringChoices(this.prisma, actorOf(req).tenantId, org, query);
+    return offeringChoices(
+      this.prisma,
+      offeringActorOf(req).tenantId,
+      org,
+      query,
+    );
   }
 
   @Get('class-sections')
@@ -100,11 +99,17 @@ export class TertiaryOfferingSectionMappingController {
     @Query() query: MappingPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return sectionChoices(this.prisma, actorOf(req).tenantId, org, query);
+    return sectionChoices(
+      this.prisma,
+      offeringActorOf(req).tenantId,
+      org,
+      query,
+    );
   }
 
   @Post()
   @AdmitsSchoolGrant('academic.timetable.manage')
+  @ReplayedThrough(mappingReplay)
   @ApiOperation({
     summary: 'Map an offering to a class section (FR-021)',
   })
@@ -115,12 +120,13 @@ export class TertiaryOfferingSectionMappingController {
     @Body() dto: CreateOfferingSectionMappingDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.create(actorOf(req), org, dto);
+    return this.service.create(offeringActorOf(req), org, dto);
   }
 
   @Post(':id/end')
   @AdmitsSchoolGrant('academic.timetable.manage')
   @HttpCode(HttpStatus.OK)
+  @ReplayedThrough(mappingReplay)
   @ApiOperation({ summary: 'End a mapping; a repeat answers it (FR-021)' })
   @ProjectedResponse(OfferingSectionMappingView)
   end(
@@ -129,6 +135,6 @@ export class TertiaryOfferingSectionMappingController {
     @Body() dto: EndOfferingSectionMappingDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.end(actorOf(req), org, id, dto);
+    return this.service.end(offeringActorOf(req), org, id, dto);
   }
 }

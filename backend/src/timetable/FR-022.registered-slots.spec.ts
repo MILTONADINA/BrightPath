@@ -44,6 +44,7 @@ async function build(mappings: Record<string, unknown>[]) {
       ...school,
       offering_id: REGISTERED,
       ended_at: null,
+      confirmed_at: new Date(),
       ...row,
     });
   }

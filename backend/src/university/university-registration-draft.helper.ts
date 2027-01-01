@@ -11,6 +11,10 @@ import {
   advisoryConflicts,
   type RegistrationDraftRefusal,
 } from '../academic/tertiary-registration.helper';
+import {
+  OFFERING_UNIVERSITY_COURSE,
+  offeringCourse,
+} from '../common/offering-course.helper';
 
 export const REGISTRATION_DRAFT_REFUSALS: Record<
   RegistrationDraftRefusal,
@@ -99,6 +103,7 @@ export async function buildDraftView(
                 practical_hours: true,
               },
             },
+            university_courses: OFFERING_UNIVERSITY_COURSE,
           },
         }),
       ])
@@ -130,13 +135,13 @@ export async function buildDraftView(
     load: {
       course_count: offerings.length,
       credit_hundredths: offerings.reduce(
-        (sum, o) => sum + o.courses.credit_hours * 100,
+        (sum, o) => sum + offeringCourse(o).credit_hours * 100,
         0,
       ),
       contact_hundredths: offerings.reduce(
         (sum, o) =>
           sum +
-          ((o.courses.theory_hours ?? 0) + (o.courses.practical_hours ?? 0)) *
+          (offeringCourse(o).theory_hours + offeringCourse(o).practical_hours) *
             100,
         0,
       ),

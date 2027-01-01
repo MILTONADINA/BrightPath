@@ -18,12 +18,10 @@ describe('UniversityWriteService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
-    courses: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
     programs: { findFirst: jest.fn() },
-    course_offerings: { create: jest.fn() },
     student_program_enrollments: { findFirst: jest.fn(), create: jest.fn() },
   };
 
@@ -31,11 +29,6 @@ describe('UniversityWriteService', () => {
   const TENANT = 'tenant-1';
   const ADMIN_CONTEXT = universityTestContext(TENANT, USER);
 
-  const offeringDto = {
-    course_id: 'c-1',
-    academic_year_id: 'ay-1',
-    semester: 1,
-  };
   const enrollmentDto = {
     student_id: 's-1',
     program_id: 'p-1',
@@ -55,53 +48,6 @@ describe('UniversityWriteService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
-
-  describe('createCourseOffering', () => {
-    it('requires tenant-wide authority for a resource with no school key', async () => {
-      await expect(
-        service.createCourseOffering(
-          universityTestContext(TENANT, USER, 'admin', 'org-a'),
-          offeringDto,
-        ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(mockPrisma.course_offerings.create).not.toHaveBeenCalled();
-    });
-
-    it('uses the immutable request tenant without re-reading profiles', async () => {
-      mockPrisma.courses.findFirst.mockResolvedValue(null);
-      await expect(
-        service.createCourseOffering(ADMIN_CONTEXT, offeringDto),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
-    });
-
-    it('throws NotFound when the course is not in tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.courses.findFirst.mockResolvedValue(null);
-      await expect(
-        service.createCourseOffering(ADMIN_CONTEXT, offeringDto),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
-        where: { id: 'c-1', tenant_id: TENANT },
-        select: { id: true },
-      });
-    });
-
-    it('FR-021.6 refuses a course that has no department, writing nothing', async () => {
-      mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      const refused = service.createCourseOffering(ADMIN_CONTEXT, offeringDto);
-      await expect(refused).rejects.toMatchObject({
-        status: 409,
-        provenNoEffect: true,
-        response: {
-          code: 'COURSE_HAS_NO_DEPARTMENT',
-          message:
-            'This course has no department, so its school is not known. The offering was not created.',
-        },
-      });
-      expect(mockPrisma.course_offerings.create).not.toHaveBeenCalled();
-    });
-  });
 
   describe('createEnrollment', () => {
     it('rejects a student outside the authorizing organization', async () => {

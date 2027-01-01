@@ -70,6 +70,7 @@ export async function registeredSlotsWhere(
                 organization_id: org,
                 offering_id: { in: owned.offerings },
                 ended_at: null,
+                confirmed_at: { not: null },
               },
               orderBy: { id: 'asc' },
               select: { id: true, offering_id: true, class_section_id: true },

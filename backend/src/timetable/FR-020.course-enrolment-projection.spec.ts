@@ -46,6 +46,7 @@ async function build(absent?: string) {
     offering_id: KEPT,
     class_section_id: SLOT.class_section_id,
     ended_at: null,
+    confirmed_at: new Date(),
   });
   db.seed('tertiary_course_enrolment_ends', {
     ...school,

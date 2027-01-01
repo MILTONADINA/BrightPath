@@ -81,6 +81,7 @@ function world(): GrantWorld {
         offering_id: OFFERING,
         class_section_id: SECTION,
         ended_at: null,
+        confirmed_at: new Date(),
       },
     ],
   });

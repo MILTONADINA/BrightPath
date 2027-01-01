@@ -20,7 +20,10 @@ import { PrismaService } from '../prisma/prisma.service';
 export type CourseDuty =
   | 'university.course.draft'
   | 'university.course.publish'
-  | 'academic.structure.manage';
+  | 'academic.structure.manage'
+  | 'academic.timetable.manage'
+  | 'tertiary.course_offering.draft'
+  | 'tertiary.course_offering.publish';
 
 const KEY = 'universityCourseDuties';
 

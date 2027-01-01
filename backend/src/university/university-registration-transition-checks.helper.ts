@@ -11,6 +11,10 @@ import {
   registrationRefusal,
   snapshotOf,
 } from './university-registration-snapshot.helper';
+import {
+  OFFERING_UNIVERSITY_COURSE,
+  offeringCourse,
+} from '../common/offering-course.helper';
 
 /**
  * FR-009..FR-014 / US-88.6 / BP-BLUEPRINT-0508-001: every transition
@@ -183,7 +187,11 @@ export async function revalidateTransitionConsequences(
       ? tx.course_offerings.findMany({
           where: { ...leaf, ...term, id: gained, is_active: true },
           take: 1,
-          select: { id: true, courses: { select: { course_code: true } } },
+          select: {
+            id: true,
+            courses: { select: { course_code: true } },
+            university_courses: OFFERING_UNIVERSITY_COURSE,
+          },
         })
       : Promise.resolve([]),
   ]);
@@ -192,7 +200,7 @@ export async function revalidateTransitionConsequences(
     leaf,
     input.studentId,
     term,
-    gainedRows,
+    gainedRows.map((o) => ({ ...o, courses: offeringCourse(o) })),
     input.now,
   );
   if (holding && sources.loadLimits === null) throw policyUnconfigured();

@@ -4,6 +4,10 @@ import {
   MAPPING_PAGE_MAX,
   type MappingPageQueryDto,
 } from './dto/tertiary-offering-section-mapping.dto';
+import {
+  OFFERING_UNIVERSITY_COURSE,
+  offeringCourse,
+} from '../common/offering-course.helper';
 
 /**
  * Feature 89 FR-021.3: what may be mapped, and the names shown for it. Every
@@ -16,6 +20,7 @@ export const offeringsOfSchool = (
   tenant_id: tenantId,
   organization_id: org,
   is_active: true,
+  published_at: { not: null },
 });
 
 /** A class section belongs to a school through its class or its programme. */
@@ -35,6 +40,7 @@ const OFFERING_LABEL = {
   id: true,
   semester: true,
   courses: { select: { course_code: true, course_name: true } },
+  university_courses: OFFERING_UNIVERSITY_COURSE,
   academic_years: { select: { name: true } },
 } as const;
 
@@ -43,7 +49,7 @@ type OfferingRow = Prisma.course_offeringsGetPayload<{
 }>;
 
 const offeringLabel = (row: OfferingRow) =>
-  `${row.courses.course_code} ${row.courses.course_name}, ${row.academic_years.name}, semester ${row.semester}`;
+  `${offeringCourse(row).course_code} ${offeringCourse(row).course_name}, ${row.academic_years.name}, semester ${row.semester}`;
 
 /** One keyset page: callers take one past `limit`, and the extra row only signals more. */
 export function pageArgs(query: MappingPageQueryDto) {
@@ -111,6 +117,7 @@ export interface MappingRow {
   class_section_id: string;
   created_at: Date;
   ended_at: Date | null;
+  confirmed_at?: Date | null;
 }
 
 /** The names of at most one page of mappings; a retired side keeps its name. */
@@ -150,5 +157,6 @@ export async function mappingViews(
       sectionNames.get(row.class_section_id) ?? row.class_section_id,
     created_at: row.created_at,
     ended_at: row.ended_at,
+    confirmed_at: row.confirmed_at ?? null,
   }));
 }

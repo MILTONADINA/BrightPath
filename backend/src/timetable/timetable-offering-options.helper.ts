@@ -1,5 +1,9 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { TIMETABLE_OFFERING_OPTIONS_MAX } from './dto/timetable-offering-options.dto';
+import {
+  OFFERING_UNIVERSITY_COURSE,
+  offeringCourse,
+} from '../common/offering-course.helper';
 
 /**
  * Active offerings mapped in force to one class section of one school (FR-022.2).
@@ -13,7 +17,12 @@ export async function mappedOfferingChoices(
 ) {
   const school = { tenant_id: tenantId, organization_id: organizationId };
   const mappings = await prisma.tertiary_offering_section_mappings.findMany({
-    where: { ...school, class_section_id: classSectionId, ended_at: null },
+    where: {
+      ...school,
+      class_section_id: classSectionId,
+      ended_at: null,
+      confirmed_at: { not: null },
+    },
     select: { offering_id: true },
     orderBy: { id: 'asc' },
     take: TIMETABLE_OFFERING_OPTIONS_MAX,
@@ -29,6 +38,7 @@ export async function mappedOfferingChoices(
       id: true,
       semester: true,
       courses: { select: { course_code: true, course_name: true } },
+      university_courses: OFFERING_UNIVERSITY_COURSE,
       academic_years: { select: { name: true } },
     },
     orderBy: { id: 'asc' },
@@ -37,7 +47,7 @@ export async function mappedOfferingChoices(
   return {
     items: offerings.map((row) => ({
       id: row.id,
-      label: `${row.courses.course_code} ${row.courses.course_name}, ${row.academic_years.name}, semester ${row.semester}`,
+      label: `${offeringCourse(row).course_code} ${offeringCourse(row).course_name}, ${row.academic_years.name}, semester ${row.semester}`,
     })),
   };
 }

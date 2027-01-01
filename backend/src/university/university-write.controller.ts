@@ -10,10 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import {
-  CreateCourseOfferingDto,
-  CreateProgramEnrollmentDto,
-} from './dto/university-write.dto';
+import { CreateProgramEnrollmentDto } from './dto/university-write.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const TERTIARY_WRITE_ROLES = [
@@ -24,8 +21,7 @@ const TERTIARY_WRITE_ROLES = [
 ] as const;
 
 /**
- * UniversityWriteController — tertiary write paths for the portal: create a
- * course offering and enroll a student into a degree program. Tenant/user are
+ * UniversityWriteController — tertiary write paths for the portal: enroll a student into a degree program. Tenant/user are
  * always taken from the JWT subject (req.user.sub), never the client body.
  */
 @ApiTags('University')
@@ -34,24 +30,6 @@ const TERTIARY_WRITE_ROLES = [
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UniversityWriteController {
   constructor(private readonly service: UniversityWriteService) {}
-
-  @Post('course-offerings')
-  @Roles(...TERTIARY_WRITE_ROLES)
-  @ApiOperation({ summary: 'Create a university course offering' })
-  @ApiResponse({
-    status: 409,
-    description: 'The course has no department, so nothing is created',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  createCourseOffering(
-    @Body() dto: CreateCourseOfferingDto,
-    @Req() req: RoleScopedRequest,
-  ) {
-    return this.service.createCourseOffering(
-      universityAuthorizationContext(req),
-      dto,
-    );
-  }
 
   @Post('enrollments')
   @Roles(...TERTIARY_WRITE_ROLES)

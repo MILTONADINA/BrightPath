@@ -4,20 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ProvenNoEffectConflict } from '../common/errors/proven-no-effect-conflict.exception';
-import {
-  CreateCourseOfferingDto,
-  CreateProgramEnrollmentDto,
-} from './dto/university-write.dto';
+import { CreateProgramEnrollmentDto } from './dto/university-write.dto';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
-import {
-  assertScopeCoversOrganization,
-  assertTenantWideOrganizationScope,
-} from '../common/organization-scope.helper';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 
 /**
- * UniversityWriteService — tertiary write paths for the portal: refuse a
- * course offering whose school is unknown, and enroll a student into a degree program. Tenant is
+ * UniversityWriteService — the tertiary write path for the portal: enroll a student into a degree program. Tenant is
  * always resolved from the caller's JWT subject via profiles (never trusted
  * from the request), and every client-supplied FK is re-asserted against the
  * caller's tenant before the write so a re-pointed id can't create a row that
@@ -26,37 +18,6 @@ import {
 @Injectable()
 export class UniversityWriteService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private async assertCourseInTenant(
-    tenantId: string,
-    id: string,
-  ): Promise<void> {
-    const row = await this.prisma.courses.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!row) throw new NotFoundException('Course not found');
-  }
-
-  /**
-   * Feature 89 FR-021.6 (PROVISIONAL): the offering's school comes from the
-   * course's department. No column links a course to one, so every course is
-   * refused and nothing is written.
-   */
-  async createCourseOffering(
-    context: UniversityAuthorizationContext,
-    dto: CreateCourseOfferingDto,
-  ): Promise<never> {
-    assertTenantWideOrganizationScope(
-      context.organizationScope,
-      'Course offerings have no school key and require tenant-wide authority',
-    );
-    await this.assertCourseInTenant(context.tenantId, dto.course_id);
-    throw new ProvenNoEffectConflict(
-      'COURSE_HAS_NO_DEPARTMENT',
-      'This course has no department, so its school is not known. The offering was not created.',
-    );
-  }
 
   async createEnrollment(
     context: UniversityAuthorizationContext,

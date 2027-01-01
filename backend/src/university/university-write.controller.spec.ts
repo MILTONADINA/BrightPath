@@ -12,7 +12,6 @@ describe('UniversityWriteController', () => {
 
   beforeEach(async () => {
     service = {
-      createCourseOffering: jest.fn(),
       createEnrollment: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -40,21 +39,6 @@ describe('UniversityWriteController', () => {
     expect(roles).toContain(UserRole.REGISTRAR);
     expect(roles).not.toContain(UserRole.DEAN);
     expect(roles).not.toContain(UserRole.DEPARTMENT_CHAIR);
-  });
-
-  it('createCourseOffering delegates with req.user.sub and dto', () => {
-    service.createCourseOffering.mockReturnValue({ id: 'off-1' });
-    const req = universityTestRequest('t-1', 'u-1') as never;
-    const dto = {
-      course_id: 'c-1',
-      academic_year_id: 'ay-1',
-      semester: 1,
-    } as never;
-    controller.createCourseOffering(dto, req);
-    expect(service.createCourseOffering).toHaveBeenCalledWith(
-      expect.objectContaining({ tenantId: 't-1', userId: 'u-1' }),
-      dto,
-    );
   });
 
   it('createEnrollment delegates with req.user.sub and dto', () => {

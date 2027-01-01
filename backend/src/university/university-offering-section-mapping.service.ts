@@ -18,18 +18,12 @@ import {
   pageOf,
   sectionsOfSchool,
 } from './university-offering-section-mapping-choices.helper';
+import {
+  offeringAct,
+  type OfferingActor,
+} from './university-offering-act.helper';
 
-export interface MappingActor {
-  tenantId: string;
-  userId: string;
-}
-
-type MappingPair = {
-  tenant_id: string;
-  organization_id: string;
-  offering_id: string;
-  class_section_id: string;
-};
+export type MappingActor = OfferingActor;
 
 const alreadyMapped = () =>
   new ConflictException({
@@ -37,9 +31,7 @@ const alreadyMapped = () =>
     message: 'This offering is already mapped to this class section',
   });
 
-const isUniqueViolation = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2002';
+const DUTY = 'academic.timetable.manage';
 
 /**
  * Feature 89 FR-021: offering to class-section mappings. Prisma bypasses RLS,
@@ -70,76 +62,56 @@ export class UniversityOfferingSectionMappingService {
     org: string,
     dto: CreateOfferingSectionMappingDto,
   ) {
-    const offering = await this.prisma.course_offerings.findFirst({
-      where: {
-        ...offeringsOfSchool(actor.tenantId, org),
-        id: dto.offering_id,
+    const id = await offeringAct(
+      this.prisma,
+      actor,
+      {
+        name: 'mapping.create',
+        duty: DUTY,
+        organizationId: org,
+        intentId: dto.intent_id,
+        content: [dto.offering_id, dto.class_section_id],
       },
-      select: { id: true },
-    });
-    const section = await this.prisma.class_sections.findFirst({
-      where: {
-        ...sectionsOfSchool(actor.tenantId, org),
-        id: dto.class_section_id,
-      },
-      select: { id: true },
-    });
-    if (!offering || !section) throw new NotFoundException('Not found');
-    const pair = {
-      tenant_id: actor.tenantId,
-      organization_id: org,
-      offering_id: offering.id,
-      class_section_id: section.id,
-    };
-    const replay = () => this.replayOf(pair, dto.intent_id);
-    let row = await replay();
-    if (!row) {
-      try {
-        row = await this.prisma.$transaction(async (tx) => {
-          const held = await tx.tertiary_offering_section_mappings.findFirst({
-            where: { ...pair, ended_at: null },
-            select: { id: true },
-          });
-          if (held) throw alreadyMapped();
-          const made = await tx.tertiary_offering_section_mappings.create({
-            data: {
-              ...pair,
-              intent_id: dto.intent_id,
-              created_by: actor.userId,
-              ended_at: null,
-            },
-          });
-          await this.audit(tx, actor, org, made.id, 'mapped');
-          return made;
+      async (tx) => {
+        const offering = await tx.course_offerings.findFirst({
+          where: {
+            ...offeringsOfSchool(actor.tenantId, org),
+            id: dto.offering_id,
+          },
+          select: { id: true },
         });
-      } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
-        // Another request won: the same intent answers its row.
-        row = await replay();
-        if (!row) throw alreadyMapped();
-      }
-    }
-    return this.view(actor.tenantId, org, row);
-  }
-
-  /** The row this intent already made; another pair under it is refused. */
-  private async replayOf(pair: MappingPair, intentId: string) {
-    const prior =
-      await this.prisma.tertiary_offering_section_mappings.findFirst({
-        where: { tenant_id: pair.tenant_id, intent_id: intentId },
-      });
-    if (!prior) return null;
-    if (
-      prior.organization_id !== pair.organization_id ||
-      prior.offering_id !== pair.offering_id ||
-      prior.class_section_id !== pair.class_section_id
-    ) {
-      throw new ConflictException({
-        code: 'OFFERING_SECTION_MAPPING_INTENT_REUSED',
-        message: 'This intent was already used for a different mapping',
-      });
-    }
-    return prior;
+        const section = await tx.class_sections.findFirst({
+          where: {
+            ...sectionsOfSchool(actor.tenantId, org),
+            id: dto.class_section_id,
+          },
+          select: { id: true },
+        });
+        if (!offering || !section) throw new NotFoundException('Not found');
+        const pair = {
+          tenant_id: actor.tenantId,
+          organization_id: org,
+          offering_id: offering.id,
+          class_section_id: section.id,
+        };
+        const held = await tx.tertiary_offering_section_mappings.findFirst({
+          where: { ...pair, ended_at: null },
+          select: { id: true },
+        });
+        if (held) throw alreadyMapped();
+        const made = await tx.tertiary_offering_section_mappings.create({
+          data: {
+            ...pair,
+            intent_id: dto.intent_id,
+            created_by: actor.userId,
+            ended_at: null,
+          },
+        });
+        await this.audit(tx, actor, org, made.id, 'mapped');
+        return made.id;
+      },
+    );
+    return this.read(actor.tenantId, org, id);
   }
 
   async end(
@@ -149,20 +121,44 @@ export class UniversityOfferingSectionMappingService {
     dto: EndOfferingSectionMappingDto,
   ) {
     const where = { id, tenant_id: actor.tenantId, organization_id: org };
-    const row = await this.prisma.$transaction(async (tx) => {
-      const { count } = await tx.tertiary_offering_section_mappings.updateMany({
-        where: { ...where, ended_at: null },
-        data: {
-          ended_at: new Date(),
-          ended_by: actor.userId,
-          end_intent_id: dto.intent_id,
-        },
-      });
-      if (count === 1) await this.audit(tx, actor, org, id, 'ended');
-      return tx.tertiary_offering_section_mappings.findFirst({ where });
+    await offeringAct(
+      this.prisma,
+      actor,
+      {
+        name: 'mapping.end',
+        duty: DUTY,
+        organizationId: org,
+        intentId: dto.intent_id,
+        content: [id],
+      },
+      async (tx) => {
+        const { count } =
+          await tx.tertiary_offering_section_mappings.updateMany({
+            where: { ...where, ended_at: null },
+            data: {
+              ended_at: new Date(),
+              ended_by: actor.userId,
+              end_intent_id: dto.intent_id,
+            },
+          });
+        if (count === 1) await this.audit(tx, actor, org, id, 'ended');
+        const row = await tx.tertiary_offering_section_mappings.findFirst({
+          where,
+          select: { id: true },
+        });
+        if (!row) throw new NotFoundException('Not found');
+        return id;
+      },
+    );
+    return this.read(actor.tenantId, org, id);
+  }
+
+  private async read(tenantId: string, org: string, id: string) {
+    const row = await this.prisma.tertiary_offering_section_mappings.findFirst({
+      where: { id, tenant_id: tenantId, organization_id: org },
     });
     if (!row) throw new NotFoundException('Not found');
-    return this.view(actor.tenantId, org, row);
+    return this.view(tenantId, org, row);
   }
 
   private async view(

@@ -1,6 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsBoolean,
   IsInt,
   IsIn,
   IsOptional,
@@ -10,58 +9,6 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-
-/**
- * Body for POST /university/course-offerings.
- * Mirrors the portal createCourseOffering() call which sends every
- * CourseOffering field except id/tenant_id/current_enrollment/created_at/
- * updated_at (server-owned). Widths match the course_offerings columns
- * (venue VarChar(255); schedule_details is unbounded Text).
- */
-export class CreateCourseOfferingDto {
-  @ApiProperty({ description: 'Course being offered', format: 'uuid' })
-  @IsUUID()
-  course_id!: string;
-
-  @ApiProperty({ description: 'Academic year of the offering', format: 'uuid' })
-  @IsUUID()
-  academic_year_id!: string;
-
-  @ApiProperty({ description: 'Semester number', example: 1 })
-  @IsInt()
-  @Min(1)
-  @Max(3)
-  semester!: number;
-
-  @ApiPropertyOptional({ description: 'Assigned lecturer', format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  lecturer_id?: string;
-
-  @ApiPropertyOptional({ description: 'Enrollment capacity', example: 60 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100000)
-  max_enrollment?: number;
-
-  @ApiPropertyOptional({ description: 'Venue', maxLength: 255 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  venue?: string;
-
-  @ApiPropertyOptional({ description: 'Free-text schedule details' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  schedule_details?: string;
-
-  @ApiPropertyOptional({ description: 'Whether the offering is active' })
-  @IsOptional()
-  @IsBoolean()
-  is_active?: boolean;
-}
 
 const ENROLLMENT_STATUSES = [
   'active',

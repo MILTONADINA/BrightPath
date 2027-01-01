@@ -2806,7 +2806,7 @@ model course_offerings {
   tertiary_registration_transitions_target tertiary_registration_transitions[] @relation("tertiary_transition_target")
   id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String            @db.Uuid
-  course_id          String            @db.Uuid
+  course_id          String?           @db.Uuid
   academic_year_id   String            @db.Uuid
   semester           Int
   lecturer_id        String?           @db.Uuid
@@ -2819,11 +2819,15 @@ model course_offerings {
   created_at         DateTime          @default(now()) @db.Timestamptz(6)
   updated_at         DateTime          @default(now()) @db.Timestamptz(6)
   academic_years     academic_years    @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  courses            courses           @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  courses            courses?          @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff              staff?            @relation(fields: [lecturer_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants            tenants           @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   organizations      organizations?    @relation(fields: [organization_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
   lms_assignments    lms_assignments[]
+  university_course_id String?           @db.Uuid
+  university_courses   university_courses? @relation(fields: [university_course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  published_by         String?           @db.Uuid
+  published_at         DateTime?         @db.Timestamptz(6)
   tertiary_course_reservations tertiary_course_reservations[]
 
   @@index([tenant_id, organization_id], map: "idx_course_offerings_tenant_organization")
@@ -8194,6 +8198,7 @@ model university_courses {
   retired_at           DateTime?            @db.Timestamptz(6)
   retired_by           String?              @db.Uuid
   course_sections      course_sections[]
+  course_offerings     course_offerings[]
   academic_departments academic_departments @relation(fields: [department_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -18881,6 +18886,43 @@ model tertiary_offering_sections {
   @@schema("public")
 }
 
+/// Feature 89 FR-021.6: an offering drafted and awaiting a second person. Never read as an offering.
+model course_offering_drafts {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String    @db.Uuid
+  organization_id      String    @db.Uuid
+  university_course_id String    @db.Uuid
+  academic_year_id     String    @db.Uuid
+  semester             Int
+  target_offering_id   String?   @db.Uuid
+  state                String    @default("draft") @db.VarChar(16)
+  revision             Int       @default(1)
+  editor_ids           String[]  @db.Uuid
+  published_by         String?   @db.Uuid
+  published_at         DateTime? @db.Timestamptz(6)
+  offering_id          String?   @db.Uuid
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, state, id], map: "course_offering_drafts_school_idx")
+  @@schema("public")
+}
+
+/// Feature 89: what each request id of an offering or mapping act stood for.
+model tertiary_offering_act_intents {
+  tenant_id       String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  actor_id        String   @db.Uuid
+  organization_id String   @db.Uuid
+  act             String   @db.VarChar(48)
+  content_digest  String   @db.VarChar(64)
+  result_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, intent_id])
+  @@schema("public")
+}
+
 /// Feature 89 FR-021: the class section a course offering is taught in. Ended, never deleted.
 /// A partial unique index allows one mapping in force per offering and section.
 model tertiary_offering_section_mappings {
@@ -18895,6 +18937,8 @@ model tertiary_offering_section_mappings {
   ended_by         String?   @db.Uuid
   ended_at         DateTime? @db.Timestamptz(6)
   end_intent_id    String?   @db.VarChar(128)
+  confirmed_by     String?   @db.Uuid
+  confirmed_at     DateTime? @db.Timestamptz(6)
 
   @@unique([tenant_id, intent_id], map: "tertiary_offering_section_mappings_intent_key")
   @@index([tenant_id, organization_id, id], map: "tertiary_offering_section_mappings_school_idx")

@@ -31,6 +31,10 @@ import { UniversityTertiaryRegistrationService } from './university-registration
 import { TertiaryRegistrationEvaluateController } from './tertiary-registration-evaluate.controller';
 import { UniversityRegistrationEvaluateService } from './university-registration-evaluate.service';
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
+import { TertiaryOfferingDraftChoicesController } from './tertiary-offering-draft-choices.controller';
+import { TertiaryOfferingDraftController } from './tertiary-offering-draft.controller';
+import { UniversityOfferingDraftService } from './university-offering-draft.service';
+import { UniversityOfferingMappingConfirmService } from './university-offering-mapping-confirm.service';
 import { TertiaryOfferingSectionMappingController } from './tertiary-offering-section-mapping.controller';
 import { UniversityOfferingSectionMappingService } from './university-offering-section-mapping.service';
 import { TertiaryAcademicPeriodController } from './tertiary-academic-period.controller';
@@ -188,6 +192,8 @@ const UNIVERSITY_CONTROLLERS = [
   TertiaryRegistrationSeatController,
   TertiaryRegistrationAccommodationController,
   TertiaryAcademicPeriodController,
+  TertiaryOfferingDraftChoicesController,
+  TertiaryOfferingDraftController,
   TertiaryOfferingSectionMappingController,
   TertiaryRegistrationEvaluateController,
   TertiaryCourseDraftController,
@@ -210,6 +216,8 @@ const UNIVERSITY_CONTROLLERS = [
   imports: [PrismaModule, RoleGrantsModule],
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
+    UniversityOfferingDraftService,
+    UniversityOfferingMappingConfirmService,
     UniversityOfferingSectionMappingService,
     UniversityService,
     UniversityCourseWriterService,

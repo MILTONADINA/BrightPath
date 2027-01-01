@@ -55,6 +55,8 @@ export class OfferingSectionMappingView {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   ended_at!: Date | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  confirmed_at!: Date | null;
 }
 
 export class MappingChoiceView {

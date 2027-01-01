@@ -4,6 +4,10 @@ import type {
   WorkloadAssignment,
   WorkloadRule,
 } from '../academic/tertiary-registration.helper';
+import {
+  OFFERING_UNIVERSITY_COURSE,
+  offeringCourse,
+} from '../common/offering-course.helper';
 
 export interface OfferingLoad {
   creditHundredths: number;
@@ -60,16 +64,16 @@ export async function offeringLoad(
           practical_hours: true,
         },
       },
+      university_courses: OFFERING_UNIVERSITY_COURSE,
     },
   });
   if (!offering) return null;
-  const c = offering.courses;
+  const c = offeringCourse(offering);
   return {
     courseId: offering.id,
     load: {
       creditHundredths: c.credit_hours * 100,
-      contactHundredths:
-        ((c.theory_hours ?? 0) + (c.practical_hours ?? 0)) * 100,
+      contactHundredths: (c.theory_hours + c.practical_hours) * 100,
     },
   };
 }

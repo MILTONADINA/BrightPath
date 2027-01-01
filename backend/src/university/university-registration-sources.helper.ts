@@ -5,6 +5,10 @@ import {
   idCursorArgs,
 } from './university-complete-reads.helper';
 import type { SubmitTertiaryRegistrationDto } from './dto/tertiary-registration-submit.dto';
+import {
+  OFFERING_UNIVERSITY_COURSE,
+  offeringCourse,
+} from '../common/offering-course.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
 
@@ -82,7 +86,11 @@ export async function loadRegistrationSources(
           id: { in: heldReservations.map((r) => r.offering_id) },
           ...term,
         },
-        select: { id: true, courses: { select: { course_code: true } } },
+        select: {
+          id: true,
+          courses: { select: { course_code: true } },
+          university_courses: OFFERING_UNIVERSITY_COURSE,
+        },
         // offering ids are unique: at most one row per held reservation.
         take: heldReservations.length,
       })
@@ -93,7 +101,7 @@ export async function loadRegistrationSources(
   }));
   const held = heldRows.map((r) => ({
     offeringId: r.id,
-    code: r.courses.course_code,
+    code: offeringCourse(r).course_code,
   }));
   const ids = [...requested, ...held].map((o) => o.offeringId);
   const codes = [...new Set([...requested, ...held].map((o) => o.code))];
@@ -232,8 +240,13 @@ export async function loadSubmitRows(
         organization_id: true,
         max_enrollment: true,
         courses: { select: { course_code: true } },
+        university_courses: OFFERING_UNIVERSITY_COURSE,
       },
     }),
   ]);
-  return { student, semester, offerings };
+  return {
+    student,
+    semester,
+    offerings: offerings.map((o) => ({ ...o, courses: offeringCourse(o) })),
+  };
 }

@@ -269,7 +269,7 @@ describe('release evidence by the rostered duty', () => {
       201,
       made.body.data.id,
     ]);
-    // Same intent, other content, under another request key.
+    // Same intent, other content, under the same request key.
     const other = await post({ ...first, result: 'PASS' });
     expect([other.status, code(other)]).toEqual([
       409,

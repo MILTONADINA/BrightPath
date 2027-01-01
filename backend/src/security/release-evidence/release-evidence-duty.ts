@@ -67,10 +67,11 @@ export class ReleaseEvidenceDuty {
         now: new Date(),
         tx: client,
         // The mark store raises in its own transaction, so the order is
-        // recorded before the writing one and only read inside it. A read
-        // gets the answer a write would get (FR-094), recording nothing.
+        // recorded before the writing one and only read inside it. As the
+        // menu projection does (FR-094), a read of the record duty gets the
+        // answer a write would get; a read of the read duty does not.
         records: writes === true && tx === undefined,
-        previews: writes !== true,
+        previews: writes !== true && duty === RELEASE_EVIDENCE_RECORD_DUTY,
       },
     );
     if (refusal) return null;

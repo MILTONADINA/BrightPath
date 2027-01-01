@@ -124,7 +124,7 @@ describe('FR-023.c release evidence screen', () => {
   it.each([
     ['a 5xx', refusal(503, 'INTERNAL_SERVER_ERROR'), /It is not known whether this was recorded/],
     ['a 408', refusal(408, 'REQUEST_TIMEOUT'), /It is not known whether this was recorded/],
-    ['a lost answer', {}, /It is not known whether this was recorded/],
+    ['a lost answer', { code: 'ERR_NETWORK' }, /It is not known whether this was recorded/],
     ['a coded 4xx refusal', refusal(409, 'RELEASE.STATE.CONFLICT'), /already been replaced/],
   ])('INV-VERIFY-191 after %s the same content is sent under the same intent', async (_case, failure, words) => {
     const user = userEvent.setup();

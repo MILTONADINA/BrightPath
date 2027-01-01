@@ -57,6 +57,8 @@ import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/Provisioni
 import OperatorEvidence from '@/pages/platform/cohort-profiles/OperatorEvidence';
 import PlatformSecurityPosture from '@/pages/platform/security-posture/PlatformSecurityPosture';
 import { platformRoutes } from '@/routes/platform.routes';
+import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
+import { grantHomeRoute } from '@/components/navigation/capability-projection/grantRouting';
 import { EMITTABLE_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
@@ -281,6 +283,11 @@ describe('feature 80 FR-023.c a person who holds only a release evidence duty', 
     await follow(EVIDENCE);
     expect(await screen.findByRole('heading', { level: 2, name: 'Evidence records' })).toBeInTheDocument();
   }, 15000);
+
+  it('lands a holder of the duty alone on the screen', () => {
+    const projection = { status: 'ready', admitted: new Set([EVIDENCE.id]), fetchedAtMs: Date.now() };
+    expect(grantHomeRoute(projection as unknown as CapabilityProjection)).toBe(EVIDENCE.href);
+  });
 
   it('offers no entry to a role label', async () => {
     state.roles = [{ role: 'super_admin' }];

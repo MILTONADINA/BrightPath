@@ -688,6 +688,11 @@
     "pages/platform/security-posture/KeyRotationPanel.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
+    "pages/platform/security-posture/useRecordEvidence.ts": {
+      "suites": [
+        "pages/platform/security-posture/release-evidence-screen.test.tsx"
+      ]
+    },
     "pages/platform/security-posture/security-posture-api.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },

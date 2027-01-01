@@ -57,7 +57,7 @@ describe('the release evidence duty', () => {
   it.each([
     ['a write, before its transaction', { writes: true }, true, false],
     ['a write, inside it', { writes: true, tx }, false, false],
-    ['a read', {}, false, true],
+    ['a read of the record duty, as the menu does', {}, false, true],
   ])(
     'FR-056 the roster order: %s',
     async (_name, question, records, previews) => {
@@ -65,6 +65,14 @@ describe('the release evidence duty', () => {
       expect(refusalOf.mock.calls[0][1]).toMatchObject({ records, previews });
     },
   );
+
+  it('FR-056 a read of the read duty takes only a recorded order', async () => {
+    await duty.holder(req, 'security.release_evidence.read');
+    expect(refusalOf.mock.calls[0][1]).toMatchObject({
+      records: false,
+      previews: false,
+    });
+  });
 
   it.each([
     ['none', null, undefined],

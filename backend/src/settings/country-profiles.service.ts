@@ -28,6 +28,10 @@ import {
   type CountryProfileReleaseOperation,
 } from './country-profiles-release.helper';
 import {
+  assertStillPublisher,
+  releasedWhenRefused,
+} from './country-profiles-publisher.helper';
+import {
   validateContact,
   validateName,
 } from './country-profiles-locale.helper';
@@ -60,10 +64,7 @@ export class CountryProfilesService {
     private readonly sources: AuthoritySourceResolver,
   ) {}
 
-  /**
-   * The signed release profile is the second lock of a release-restricted
-   * runtime only; outside one the stored authority decides.
-   */
+  /** Second lock of a release-restricted runtime only. */
   private assertReleased(operation: CountryProfileReleaseOperation): void {
     if (isReleaseRestrictedRuntime(process.env))
       assertCountryProfileOperationReleased(this.logger, operation);
@@ -177,17 +178,23 @@ export class CountryProfilesService {
     actorId: string,
     code: string,
     dto: CountryProfileUpsertDto,
+    sessionId: string | null = null,
   ) {
-    this.assertReleased(RELEASE_OPS.CATALOGUE_PUBLISH);
-    if (!(await isCatalogueOperator(this.sources, actorId))) {
-      this.logger.warn(
-        'country_profile.capability.denied operation=platform.country_profile.publish scope_class=platform',
+    // Every refusal here precedes the commit, the pre-checks included.
+    return releasedWhenRefused(async () => {
+      this.assertReleased(RELEASE_OPS.CATALOGUE_PUBLISH);
+      if (!(await isCatalogueOperator(this.sources, actorId))) {
+        this.logger.warn(
+          'country_profile.capability.denied operation=platform.country_profile.publish scope_class=platform',
+        );
+        throw new DomainException(
+          ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED,
+          'You do not have permission to do this.',
+        );
+      }
+      return upsertCatalogueVersion(this.prisma, actorId, code, dto, (tx) =>
+        assertStillPublisher(this.sources, tx, actorId, sessionId),
       );
-      throw new DomainException(
-        ErrorCode.COUNTRY_PROFILE_CAPABILITY_REQUIRED,
-        'You do not have permission to do this.',
-      );
-    }
-    return upsertCatalogueVersion(this.prisma, actorId, code, dto);
+    });
   }
 }

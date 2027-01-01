@@ -16,7 +16,8 @@ import { OrganizationInstitutionsService } from './organization-institutions.ser
 import { OrganizationInstitutionsTaxonomyService } from './organization-institutions-taxonomy.service';
 import { OrganizationInstitutionPolicyController } from './organization-institution-policy.controller';
 import { OrganizationInstitutionPolicyService } from './organization-institution-policy.service';
-import { OrganizationInstitutionDraftsController } from './organization-institution-drafts.controller';
+import { OrganizationInstitutionPolicyDraftsController } from './organization-institution-policy-drafts.controller';
+import { OrganizationInstitutionTaxonomyDraftsController } from './organization-institution-taxonomy-drafts.controller';
 import { OrganizationInstitutionDraftsService } from './organization-institution-drafts.service';
 import { OrganizationInstitutionPublicationsService } from './organization-institution-publications.service';
 
@@ -31,7 +32,8 @@ import { OrganizationInstitutionPublicationsService } from './organization-insti
   controllers: [
     OrganizationInstitutionsController,
     OrganizationInstitutionPolicyController,
-    OrganizationInstitutionDraftsController,
+    OrganizationInstitutionPolicyDraftsController,
+    OrganizationInstitutionTaxonomyDraftsController,
   ],
   providers: [
     OrganizationInstitutionsService,

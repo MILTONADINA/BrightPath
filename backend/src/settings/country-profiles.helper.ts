@@ -755,6 +755,8 @@ export function upsertCatalogueVersion(
   actorId: string,
   code: string,
   dto: CountryProfileUpsertDto,
+  /** The writer's authority, read again once the lock is held. */
+  recheck?: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const reasons = catalogueUpsertRefusals(code, dto);
   if (reasons.length > 0) {
@@ -769,6 +771,7 @@ export function upsertCatalogueVersion(
     'country_profile_version',
     [code, dto.version],
     async (tx) => {
+      await recheck?.(tx);
       const key = {
         country_code_version: { country_code: code, version: dto.version },
       };
@@ -783,7 +786,9 @@ export function upsertCatalogueVersion(
           replay.country_code !== code ||
           replay.version !== dto.version ||
           replay.to_status !== dto.status ||
-          !row
+          replay.actor_user_id !== actorId ||
+          !row ||
+          !sameContent(row, code, dto)
         ) {
           throw new DomainException(
             ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT,

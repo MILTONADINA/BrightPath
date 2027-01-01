@@ -130,6 +130,8 @@ describe('CountryProfilesService', () => {
       'a',
       'KE',
       { v: 1 },
+      // The authority is read again under the version's lock.
+      expect.any(Function),
     );
   });
 });

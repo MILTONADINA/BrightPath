@@ -140,6 +140,8 @@ export class CountryProfilesController {
       requestActorId(req),
       countryCode(code),
       dto,
+      (req as Request & { user?: { sessionId?: string | null } }).user
+        ?.sessionId ?? null,
     );
   }
 }

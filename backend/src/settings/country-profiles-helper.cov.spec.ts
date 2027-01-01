@@ -264,6 +264,7 @@ describe('upsertCatalogueVersion lifecycle', () => {
       country_code: 'KE',
       version: 1,
       to_status: 'PROPOSAL',
+      actor_user_id: 'a',
     });
     p.tx.country_profile_versions.findUnique.mockResolvedValue(row());
     expect(
@@ -283,8 +284,21 @@ describe('upsertCatalogueVersion lifecycle', () => {
       country_code: 'KE',
       version: 1,
       to_status: 'EVIDENCED',
+      actor_user_id: 'a',
     });
     p.tx.country_profile_versions.findUnique.mockResolvedValue(row());
+    expect(
+      await code(
+        Promise.resolve(upsertCatalogueVersion(p as never, 'a', 'KE', dto())),
+      ),
+    ).toBe(ErrorCode.COUNTRY_PROFILE_INTENT_CONFLICT);
+    // The same intent from another person, or with other content, is refused.
+    p.tx.country_profile_catalogue_events.findUnique.mockResolvedValue({
+      country_code: 'KE',
+      version: 1,
+      to_status: 'PROPOSAL',
+      actor_user_id: 'someone-else',
+    });
     expect(
       await code(
         Promise.resolve(upsertCatalogueVersion(p as never, 'a', 'KE', dto())),

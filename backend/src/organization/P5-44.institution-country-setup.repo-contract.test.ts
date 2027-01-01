@@ -239,10 +239,7 @@ function send(
     [method](`/api/v1/${path}`)
     .set('Authorization', `Bearer ${bearer(actor)}`)
     .set('Idempotency-Key', key);
-  return (body ? call.send(body) : call).on('response', (r) => {
-    if (r.status >= 500)
-      process.stdout.write(`DBG ${path} ${JSON.stringify(r.body)}\n`);
-  });
+  return body ? call.send(body) : call;
 }
 
 /**
@@ -438,8 +435,11 @@ async function secondHolder(): Promise<Actor> {
   return other;
 }
 
-/** Runs `during` once, just before the next writing transaction begins. */
-function whileWaiting(during: () => Promise<unknown>): () => void {
+/**
+ * Runs `during` once, just before a writing transaction begins: the next one,
+ * or the one after `skip` earlier transactions of the same request.
+ */
+function whileWaiting(during: () => Promise<unknown>, skip = 0): () => void {
   const client = db.prisma as unknown as {
     $transaction: (...args: unknown[]) => Promise<unknown>;
   };
@@ -447,7 +447,12 @@ function whileWaiting(during: () => Promise<unknown>): () => void {
   const restore = () => {
     client.$transaction = real;
   };
+  let earlier = skip;
   client.$transaction = async (...args) => {
+    if (earlier > 0) {
+      earlier -= 1;
+      return real.apply(client, args);
+    }
     restore();
     await during();
     return real.apply(client, args);
@@ -858,9 +863,8 @@ describe('country profile: two operators publish, a school holder selects', () =
     const stored = () => prisma().country_profile_versions.findMany();
     await elevate(author);
     await put(nobody, profile('PROPOSAL')).expect(403);
-    // One operator cannot create an evidenced version alone.
-    await put(author, profile('EVIDENCED')).expect(403);
     await put(author, profile('PROPOSAL')).expect(200);
+    // One operator cannot create an evidenced version alone.
     await put(author, profile('EVIDENCED')).expect(403);
 
     const key = randomUUID();
@@ -872,6 +876,34 @@ describe('country profile: two operators publish, a school holder selects', () =
       ...profile('EVIDENCED'),
       currencies: ['KES'],
     }).expect(409);
+
+    // The proof, then the grant, ends while the write waits for its lock. Two
+    // earlier transactions record the roster order: the guard's and the
+    // service's pre-check. The third is the writing one.
+    let restore = whileWaiting(() => endElevation(reviewer), 2);
+    const lapsed = await put(reviewer, approval, key);
+    restore();
+    expect([lapsed.status, lapsed.body.error.code]).toEqual([
+      403,
+      'SECURITY.STEP_UP.REQUIRED',
+    ]);
+    await elevate(reviewer);
+    const operatorGrant = (status: 'ACTIVE' | 'REVOKED') =>
+      prisma().access_grants.updateMany({
+        where: { principal_id: reviewer.id, scope_kind: 'PLATFORM' },
+        data: { status },
+      });
+    restore = whileWaiting(() => operatorGrant('REVOKED'), 2);
+    const revoked = await put(reviewer, approval, key);
+    restore();
+    expect(revoked.status).toBe(403);
+    await operatorGrant('ACTIVE');
+    // The route's write budget is not what is under test here.
+    await prisma().$executeRaw`DELETE FROM public.rate_limit`;
+    expect((await stored()).map((row) => row.status)).toEqual(['PROPOSAL']);
+    // A support session publishes nothing.
+    await put({ ...reviewer, actorSub: nobody.id }, approval).expect(403);
+
     await put(reviewer, approval, key).expect(200);
     expect((await stored()).map((row) => row.status)).toEqual(['EVIDENCED']);
 

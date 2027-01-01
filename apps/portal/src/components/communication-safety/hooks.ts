@@ -48,6 +48,9 @@ export function useIntent(): { intentId: string; renew: () => void } {
 export interface CommCapabilityState {
   has: (capability: CommCapability) => boolean;
   isLoading: boolean;
+  /** True when the server gave no answer for one of these: not a refusal. */
+  unchecked: (...capabilities: CommCapability[]) => boolean;
+  retry: () => void;
   organizationId: string | null;
 }
 
@@ -64,9 +67,12 @@ export function useCommCapabilities(): CommCapabilityState {
     enabled: !!organizationId,
     staleTime: 60_000,
   });
-  const set = query.data;
+  const answer = query.isError ? undefined : query.data;
   return {
-    has: (capability) => !!set && set.has(capability),
+    has: (capability) => !!answer && answer.capabilities.has(capability),
+    unchecked: (...capabilities) =>
+      query.isError || capabilities.some((c) => !!answer?.undetermined.has(c)),
+    retry: () => void query.refetch(),
     isLoading: !!organizationId && query.isLoading,
     organizationId,
   };

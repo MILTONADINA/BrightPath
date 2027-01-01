@@ -103,3 +103,20 @@ export function MutationError({ error }: { error: unknown }) {
     </Alert>
   );
 }
+
+/** No answer about access is not a refusal: say so and offer another try. */
+export function UncheckedState({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Alert
+      severity="info"
+      role="alert"
+      action={
+        <Button color="inherit" onClick={onRetry} sx={TOUCH_TARGET}>
+          Try again
+        </Button>
+      }
+    >
+      We could not check your access. Nothing was changed.
+    </Alert>
+  );
+}

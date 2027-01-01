@@ -25,6 +25,7 @@ import {
   ErrorStateBox,
   LoadingState,
   OfflineBanner,
+  UncheckedState,
 } from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { ModerationCaseDetail } from './ModerationCaseDetail';
@@ -52,7 +53,7 @@ export default function ModerationWorkspacePage() {
   if (!canView) {
     return (
       <Box sx={{ p: 3 }}>
-        <DeniedState />
+        {caps.unchecked('communication.moderation.view') ? <UncheckedState onRetry={caps.retry} /> : <DeniedState />}
       </Box>
     );
   }

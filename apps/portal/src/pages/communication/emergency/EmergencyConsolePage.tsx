@@ -19,6 +19,7 @@ import {
   DeniedState,
   LoadingState,
   OfflineBanner,
+  UncheckedState,
 } from '@/components/communication-safety/SafetyStates';
 import { TOUCH_TARGET } from '@/components/communication-safety/SafetyStates.helpers';
 import { EmergencyIncidentPanel } from './EmergencyIncidentPanel';
@@ -69,7 +70,11 @@ export default function EmergencyConsolePage() {
       <Box>
         {header}
         <Box sx={{ p: 3 }}>
-          <DeniedState message="You are not a named emergency authority for this school." />
+          {caps.unchecked(...EMERGENCY_CAPS) ? (
+            <UncheckedState onRetry={caps.retry} />
+          ) : (
+            <DeniedState message="You are not a named emergency authority for this school." />
+          )}
         </Box>
       </Box>
     );

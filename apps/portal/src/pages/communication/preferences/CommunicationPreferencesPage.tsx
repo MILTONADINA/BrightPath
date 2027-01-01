@@ -37,6 +37,7 @@ import {
   EmptyState,
   LoadingState,
   OfflineBanner,
+  UncheckedState,
 } from '@/components/communication-safety/SafetyStates';
 import { PreferenceRow } from './PreferenceRow';
 import {
@@ -106,7 +107,7 @@ export default function CommunicationPreferencesPage() {
   if (!canSet || !caps.organizationId) {
     return (
       <Box sx={{ p: 3 }}>
-        <DeniedState />
+        {caps.unchecked('communication.preference.set') ? <UncheckedState onRetry={caps.retry} /> : <DeniedState />}
       </Box>
     );
   }

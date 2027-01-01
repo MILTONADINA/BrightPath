@@ -52,12 +52,12 @@ describe('FR-012 CommunicationPreferencesPage', () => {
   beforeEach(() => {
     vi.mocked(fetchPreferences).mockReset();
     vi.mocked(setPreference).mockReset();
-    vi.mocked(fetchCommCapabilities).mockResolvedValue(new Set(['communication.preference.set']));
+    vi.mocked(fetchCommCapabilities).mockResolvedValue({ capabilities: new Set(['communication.preference.set']), undetermined: new Set() });
     setOnline(true);
   });
 
   it('renders nothing actionable and never reads preferences without the capability', async () => {
-    vi.mocked(fetchCommCapabilities).mockResolvedValue(new Set());
+    vi.mocked(fetchCommCapabilities).mockResolvedValue({ capabilities: new Set(), undetermined: new Set() });
     renderPage();
     expect(await screen.findByText('You do not have access to this area.')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).toBeNull();

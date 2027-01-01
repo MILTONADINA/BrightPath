@@ -1,7 +1,12 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { loadSessionAssurance } from '../auth/mfa-session-proof.helper';
-import { reauthRequiredException } from '../auth/security-principal-threat.helper';
+import { MFA_REQUIRED_MESSAGE } from '../auth/mfa-policy.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -20,7 +25,16 @@ export class TvetProducerStepUpGuard implements CanActivate {
       user.sessionId ?? null,
     );
     if (proof.elevation === null)
-      throw Object.assign(reauthRequiredException(), { provenNoEffect: true });
+      // The code the portal client sends to the second-factor ceremony.
+      throw Object.assign(
+        new ForbiddenException({
+          statusCode: 403,
+          error: 'Forbidden',
+          code: 'MFA_REQUIRED',
+          message: MFA_REQUIRED_MESSAGE,
+        }),
+        { provenNoEffect: true },
+      );
     return true;
   }
 }

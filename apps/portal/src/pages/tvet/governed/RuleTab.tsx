@@ -10,7 +10,6 @@ import { RequestSection, type RequestKind } from './RequestSection';
 
 export function RuleTab({ schoolId, personId }: { schoolId: string; personId: string }) {
   const [programme, setProgramme] = useState('');
-  // ponytail: the first page of 50 programmes and versions; page when a school passes that.
   const programmes = useQuery({
     queryKey: ['tvet-rule-programmes', schoolId],
     queryFn: () => fetchProgrammeChoices(schoolId, null),

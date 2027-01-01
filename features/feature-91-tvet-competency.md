@@ -764,6 +764,7 @@ The screen `/tvet/governed` ("Competency approvals") is the portal surface of th
 - J161 AC2: a second person reads every stored value of a request, cleared and zero values included, and approves or rejects that request with a reason and evidence reference under one intent.
 - J161 AC3: the author of a request is offered no decision on it.
 - J161 AC4: a failed read is shown as "Could not load. Try again.", never as an empty list.
+- J161 AC5: a failed read of the qualifications that may be withdrawn is shown as a failure with a retry, never as an empty picker.
 
 The routes still admit by the FR-022 role list and the school-named approver; a holder of only a stored grant waits for staff admission.
 
@@ -773,7 +774,7 @@ The routes still admit by the FR-022 role list and the school-named approver; a 
 
 - AC-J160-R1: a draft is stored with the session's actor as author and the request's own values.
 - AC-J160-R2: the list answers one family of one school, at most 100, without the stored digest.
-- AC-J160-R3: a decision without a proven second factor is refused before anything is written.
+- AC-J160-R3: a decision without a proven second factor is refused with 403 MFA_REQUIRED before anything is written.
 - AC-J160-R4: a decision with a proven factor reaches the FR-017 review of that family.
 
 Each operation cites its own pending requirement and is on no release list; in a release-restricted runtime it answers its not-enabled refusal.

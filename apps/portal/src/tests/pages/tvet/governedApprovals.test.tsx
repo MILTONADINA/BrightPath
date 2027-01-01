@@ -84,6 +84,17 @@ it('J161 AC4 a failed read is not shown as empty', async () => {
   expect(screen.queryByText('No requests yet.')).toBeNull();
 });
 
+it('J161 AC5 a failed withdrawal picker read is not shown as an empty picker', async () => {
+  api.request.mockImplementation(async (call) => {
+    if (call.url === '/tvet/assessor-qualification-requests') throw new Error('down');
+    return { data: { data: [], next_cursor: null } };
+  });
+  view();
+  expect(
+    await screen.findByText('Could not load the qualifications to withdraw. Try again.')
+  ).toBeInTheDocument();
+});
+
 it.each([
   ['Competency rules', 'tvet.competency_rule_request.list', 'competency-rule-requests'],
   [

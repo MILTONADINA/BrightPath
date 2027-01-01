@@ -87,14 +87,21 @@ export function AssessorQualificationTab({
       personId={personId}
       kinds={kinds}
     >
-      {staff.isError && (
-        <Alert
-          severity="error"
-          role="alert"
-          action={<Button onClick={() => void staff.refetch()}>Try again</Button>}
-        >
-          Could not load the staff list. Try again.
-        </Alert>
+      {[
+        { read: staff, message: 'Could not load the staff list. Try again.' },
+        { read: granted, message: 'Could not load the qualifications to withdraw. Try again.' },
+      ].map(
+        ({ read, message }) =>
+          read.isError && (
+            <Alert
+              key={message}
+              severity="error"
+              role="alert"
+              action={<Button onClick={() => void read.refetch()}>Try again</Button>}
+            >
+              {message}
+            </Alert>
+          )
       )}
     </RequestSection>
   );

@@ -574,12 +574,15 @@
     "transport.handover_authority.manage",
     "tvet.accreditor_vocabulary.read",
     "tvet.accreditor_vocabulary.version",
+    "tvet.assessor_qualification_request.list",
     "tvet.certification_decision.record",
     "tvet.certification_rule.read",
     "tvet.certification_rule.version",
     "tvet.competency.attempt.read",
     "tvet.competency.award.decision.read",
     "tvet.competency.rule_version.read",
+    "tvet.competency_rule_request.list",
+    "tvet.outcome_invalidation_request.list",
     "tvet.regulator_authority.read",
     "tvet.regulator_authority.version",
     "university.course.draft",
@@ -1206,6 +1209,9 @@
       "security.round.assignment.read",
       "staffing.department_membership.version.list",
       "staffing.subject_assignment.version.list",
+      "tvet.assessor_qualification_request.list",
+      "tvet.competency_rule_request.list",
+      "tvet.outcome_invalidation_request.list",
       "university.programme.draft_list",
       "university.research_catalogue.activation_list"
     ]
@@ -1809,6 +1815,9 @@
       "security.round.assignment.read",
       "staffing.department_membership.version.list",
       "staffing.subject_assignment.version.list",
+      "tvet.assessor_qualification_request.list",
+      "tvet.competency_rule_request.list",
+      "tvet.outcome_invalidation_request.list",
       "university.programme.draft_list",
       "university.research_catalogue.activation_list"
     ]

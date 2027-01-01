@@ -10,8 +10,14 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import {
+  PERSON,
+  SCHOOL,
+  TENANT,
+} from '../approver-grants/approver-grants.spec-helper';
+import { roleWorld } from '../common/tenancy/G3.3.approver-kit.spec-helper';
+import { SESSION_ID } from '../common/tenancy/G3.3.row-kit.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import * as assurance from '../auth/mfa-session-proof.helper';
 import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
@@ -24,7 +30,7 @@ const FAMILIES = [
 ] as const;
 const base = {
   intent_id: ID,
-  organization_id: ID,
+  organization_id: SCHOOL,
   reason: 'Source seen',
   evidence_ref: 'evidence-1',
 };
@@ -56,6 +62,8 @@ describe('J160 and J162 request routes', () => {
     requests: jest.fn(),
   };
   const proof = jest.spyOn(assurance, 'loadSessionAssurance');
+  // Live user_roles rows read by the real RolesGuard.
+  const roles: Record<string, unknown>[] = [];
 
   beforeAll(async () => {
     const controllers = (
@@ -69,7 +77,7 @@ describe('J160 and J162 request routes', () => {
       controllers,
       providers: [
         { provide: TvetGovernedProducersService, useValue: service },
-        { provide: PrismaService, useValue: {} },
+        { provide: PrismaService, useValue: roleWorld(roles) },
       ],
     })
       .useMocker(() => ({}))
@@ -77,17 +85,15 @@ describe('J160 and J162 request routes', () => {
       .useValue({
         canActivate: (context: ExecutionContext) => {
           context.switchToHttp().getRequest<{ user: object }>().user = {
-            sub: 'user-1',
-            userId: 'user-1',
-            tenant_id: 'tenant-1',
-            sessionId: 'session-1',
+            sub: PERSON,
+            userId: PERSON,
+            tenant_id: TENANT,
+            sessionId: SESSION_ID,
             organizationScope: { tenantWide: true, organizationIds: [] },
           };
           return true;
         },
       })
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(
@@ -118,6 +124,13 @@ describe('J160 and J162 request routes', () => {
       .mockReset()
       .mockResolvedValue({ id: ID, submission_id: ID, decision: 'approve' });
     proof.mockReset();
+    assured(false);
+    roles.splice(0, roles.length, {
+      user_id: PERSON,
+      tenant_id: TENANT,
+      role: 'admin',
+      organization_id: SCHOOL,
+    });
   });
   const http = () => request(app.getHttpServer() as never);
   const assured = (elevated: boolean) =>
@@ -130,12 +143,12 @@ describe('J160 and J162 request routes', () => {
     async (path, family) => {
       await http().post(`/${path}`).send(DRAFT[path]).expect(201);
       expect(service.submit).toHaveBeenCalledWith(
-        'tenant-1',
-        ID,
+        TENANT,
+        SCHOOL,
         {
           family,
           input: expect.objectContaining({
-            authorId: 'user-1',
+            authorId: PERSON,
             intentId: ID,
           }) as unknown,
         },
@@ -148,7 +161,7 @@ describe('J160 and J162 request routes', () => {
     'AC-J160-R2 %s lists its own family',
     async (path, family) => {
       const response = await http()
-        .get(`/${path}?organization_id=${ID}`)
+        .get(`/${path}?organization_id=${SCHOOL}`)
         .expect(200);
       expect(response.body).not.toHaveProperty('data.0.request_digest');
       expect(service.requests.mock.calls[0][2]).toBe(family);
@@ -162,8 +175,18 @@ describe('J160 and J162 request routes', () => {
       const response = await http()
         .post(`/${path}/${ID}/review`)
         .send({ ...base, decision: 'approve' });
-      expect([401, 403]).toContain(response.status);
+      expect(response.status).toBe(403);
+      expect(response.body).toMatchObject({ code: 'MFA_REQUIRED' });
       expect(service.review).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(FAMILIES)(
+    'AC-J160-R5 %s refuses a person with no role row',
+    async (path) => {
+      roles.splice(0, roles.length);
+      await http().post(`/${path}`).send(DRAFT[path]).expect(403);
+      expect(service.submit).not.toHaveBeenCalled();
     },
   );
 

@@ -90,21 +90,53 @@ export function decisionTerms(row: {
   };
 }
 
-/** An answer stored before the reference was protected is masked on replay. */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** What a fresh answer holds (decisionView); older answers also held person ids. */
+const ANSWERED = new Set([
+  'id',
+  'organization_id',
+  'created_at',
+  'operation',
+  'provider',
+  'product_version',
+  'environment',
+  'country',
+  'currency',
+  'evidence_digest',
+  'valid_from',
+  'valid_to',
+  'published_at',
+  'revoked_at',
+  'revocation_reason',
+]);
+
+function shownAnswer(body: unknown): unknown {
+  if (!isRecord(body) || !('id' in body)) return body;
+  const shown = Object.fromEntries(
+    Object.entries(body)
+      .filter(([key]) => ANSWERED.has(key))
+      .map(([key, value]) => [
+        key,
+        key === 'product_version' || key === 'revocation_reason'
+          ? shownConnectorText(value)
+          : value,
+      ]),
+  );
+  return { ...shown, account_ref: PROTECTED_REFERENCE };
+}
+
+/** An answer stored before the reference was protected is masked on replay;
+ * the stored body is the response envelope, the decision is its `data`. */
 export function decisionReplayView(
   _prisma: PrismaService,
   _tenantId: string | undefined,
   cached: unknown,
 ): Promise<unknown> {
-  if (typeof cached !== 'object' || cached === null || !('id' in cached))
-    return Promise.resolve(cached);
-  const shown = Object.fromEntries(
-    Object.entries(cached).map(([key, value]: [string, unknown]) => [
-      key,
-      key === 'product_version' || key === 'revocation_reason'
-        ? shownConnectorText(value)
-        : value,
-    ]),
+  return Promise.resolve(
+    isRecord(cached) && 'success' in cached && 'data' in cached
+      ? { ...cached, data: shownAnswer(cached.data) }
+      : shownAnswer(cached),
   );
-  return Promise.resolve({ ...shown, account_ref: PROTECTED_REFERENCE });
 }

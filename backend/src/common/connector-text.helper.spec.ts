@@ -29,6 +29,13 @@ describe('connector text', () => {
     '20261231',
     '٠١٢٣٤٥٦٧٨٩',
     'INV-2026-000123 acct 12345678',
+    '2026-1234',
+    '2026/12345',
+    '2026-1234  2026-5678',
+    'INV-2026-000123 and INV-2026-000124',
+    '2026-12-31 to 2027-01-31',
+    'period 2026-02-30',
+    '4111-2026-123456',
   ])('%s is refused when new and hidden when stored', (text) => {
     expect(() => requireConnectorText(['ok', text])).toThrow(
       'Use a reference without account numbers',

@@ -41,6 +41,16 @@ describe('PrismaOperatorRosterMark', () => {
     await expect(world(row).store.read()).resolves.toBeNull();
   });
 
+  it('answers unknown for a client without the mark, never from its own connection', async () => {
+    const w = world({ sequence: 4n, digest: DIGEST });
+    await expect(
+      w.store.read({ access_grants: {} } as never),
+    ).resolves.toBeNull();
+    expect(
+      w.tx.platform_operator_roster_marks.findFirst,
+    ).not.toHaveBeenCalled();
+  });
+
   it('records a higher order under the lock, inside one transaction', async () => {
     const w = world({ sequence: 1n, digest: DIGEST });
     const next = { sequence: 2, digest: 'b'.repeat(64) };

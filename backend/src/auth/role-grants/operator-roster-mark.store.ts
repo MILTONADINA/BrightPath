@@ -44,6 +44,8 @@ export class PrismaOperatorRosterMark implements OperatorRosterMarkStore {
   constructor(private readonly prisma: PrismaService) {}
 
   async read(client?: RoleGrantClient): Promise<RosterMark | null> {
+    // A client that cannot read the mark answers unknown; it never falls back.
+    if (client && client !== this.prisma && !inTransaction(client)) return null;
     const db = inTransaction(client) ? client : this.prisma;
     const row = await db.platform_operator_roster_marks.findFirst(HIGHEST);
     return row ? asMark(row) : null;

@@ -1,7 +1,7 @@
+import { financeForbidden } from '../finance-refusal';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -38,7 +38,7 @@ async function recheck(
       actor.proven,
     ))
   )
-    throw new ForbiddenException();
+    throw financeForbidden('The permission for this act has ended.');
 }
 
 const conflict = (code: string, message: string) =>

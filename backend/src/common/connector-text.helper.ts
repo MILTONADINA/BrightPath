@@ -2,15 +2,33 @@ import { BadRequestException } from '@nestjs/common';
 
 export const PROTECTED_REFERENCE = 'Protected reference';
 
-/** A calendar date, or a year with a running number of at most six digits
- * (INV-2026-000123), standing alone: no digit group before or after it. */
-const DATED =
-  /(?<!\p{Nd}[\s./-]?)(?:19|20)\p{Nd}{2}(?:-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\p{Nd}|3[01])|[-/]\p{Nd}{1,6})(?![\s./-]?\p{Nd})/gu;
+/** One calendar date (2026-12-31), standing alone. */
+const DATE =
+  /(?<!\p{Nd}[\s./-]?)((?:19|20)[0-9]{2})-([0-9]{2})-([0-9]{2})(?![\s./-]?\p{Nd})/u;
+/** One document number: letters, a year and a running number (INV-2026-000123). */
+const NUMBERED =
+  /(?<![\p{L}\p{Nd}])(?<!\p{Nd}[\s./-])\p{L}{2,12}[-/](?:19|20)[0-9]{2}[-/][0-9]{1,6}(?![\s./-]?\p{Nd})/u;
+
+function realDate([, year, month, day]: RegExpExecArray): boolean {
+  const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === `${year}-${month}-${day}`
+  );
+}
+
+/** The text without the one date or document number it may hold. */
+function withoutReference(text: string): string {
+  const date = DATE.exec(text);
+  if (date && realDate(date)) return text.replace(date[0], '');
+  return text.replace(NUMBERED, '');
+}
 
 /** FR-033: grouping, punctuation and alternate decimal scripts do not
- * turn an account number into a reference. */
+ * turn an account number into a reference; one date or one document number
+ * is left out of the count, never more than one. */
 export function holdsAccountNumber(value: string): boolean {
-  const text = value.normalize('NFKC').replace(DATED, '');
+  const text = withoutReference(value.normalize('NFKC'));
   return (text.match(/\p{Nd}/gu)?.length ?? 0) >= 8;
 }
 

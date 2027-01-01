@@ -112,6 +112,8 @@ interface Operation {
   name: string;
   /** The school the operation asks the grant source at; null for none. */
   at: string | null;
+  /** FR-024.b: moderation asks which schools hold it; the case picks one. */
+  anySchool?: true;
   run: (h: Harness) => Promise<unknown>;
 }
 
@@ -170,19 +172,22 @@ const OPERATIONS: Operation[] = [
   {
     capability: 'communication.moderation.view',
     name: 'view a case',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) => h.moderation.view(TENANT, ACTOR, ID),
   },
   {
     capability: 'communication.moderation.triage',
     name: 'list cases',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) => h.cases.list(TENANT, ACTOR, {}),
   },
   {
     capability: 'communication.moderation.triage',
     name: 'triage a case',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) =>
       h.moderation.triage(TENANT, ACTOR, ID, {
         ...reasoned,
@@ -192,7 +197,8 @@ const OPERATIONS: Operation[] = [
   {
     capability: 'communication.moderation.decide',
     name: 'decide a case',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) =>
       h.moderation.decide(TENANT, ACTOR, ID, {
         ...reasoned,
@@ -202,7 +208,8 @@ const OPERATIONS: Operation[] = [
   {
     capability: 'communication.moderation.appeal.resolve',
     name: 'resolve an appeal',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) =>
       h.moderation.resolveAppeal(TENANT, ACTOR, ID, {
         ...reasoned,
@@ -212,7 +219,8 @@ const OPERATIONS: Operation[] = [
   {
     capability: 'communication.moderation.restrict',
     name: 'restrict under a decision',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) =>
       h.moderation.restrict(TENANT, ACTOR, ID, {
         ...reasoned,
@@ -225,7 +233,8 @@ const OPERATIONS: Operation[] = [
   {
     capability: 'communication.moderation.restore',
     name: 'restore under a decision',
-    at: null,
+    at: SCHOOL,
+    anySchool: true,
     run: (h) =>
       h.moderation.restore(TENANT, ACTOR, ID, {
         ...reasoned,
@@ -317,6 +326,15 @@ async function ask(h: Harness, operation: Operation) {
   };
 }
 
+/** "Second factor not proven" is said by `false` or by no key at all. */
+function tuple(asked: object | undefined) {
+  return Object.fromEntries(
+    Object.entries(asked ?? {}).filter(
+      ([key, value]) => key !== 'secondFactorVerified' || value !== false,
+    ),
+  );
+}
+
 const REFUSALS = /COMM_CAPABILITY_NOT_GRANTED|This operation is not available/;
 
 async function expectBothRefuse(h: Harness, operation: Operation) {
@@ -336,7 +354,7 @@ describe('FR-027 AC6 the projection agrees with each operation', () => {
     'FR-027 AC6 $capability: the projection and "$name" agree, granted and refused',
     async (operation) => {
       const h = await build();
-      const { capability, at } = operation;
+      const { capability, at, anySchool } = operation;
 
       await expectBothRefuse(h, operation);
 
@@ -347,7 +365,9 @@ describe('FR-027 AC6 the projection agrees with each operation', () => {
         h.grants.grant(other, SCHOOL);
       }
       h.grants.grant(capability, at === null ? SCHOOL : null);
-      h.grants.grant(capability, SECOND_SCHOOL);
+      // A school-scoped act is not opened by another school's grant; which case
+      // a moderator may act on is the case's school (fr-024b-case-school.spec).
+      if (!anySchool) h.grants.grant(capability, SECOND_SCHOOL);
       h.grants.grant(capability, at, { tenantId: OTHER_TENANT });
       h.grants.grant(capability, at, { actorId: OTHER_ACTOR });
       await expectBothRefuse(h, operation);
@@ -356,13 +376,15 @@ describe('FR-027 AC6 the projection agrees with each operation', () => {
       h.grants.grant(capability, at);
       const granted = await ask(h, operation);
       expect(granted).toMatchObject({ admits: true, published: true });
-      expect(granted.operationAsked).toEqual({
+      expect(tuple(granted.operationAsked)).toEqual({
         tenantId: TENANT,
-        organizationId: at,
+        ...(anySchool ? {} : { organizationId: at }),
         actorId: ACTOR,
         capability,
       });
-      expect(granted.projectionAsked).toEqual(granted.operationAsked);
+      expect(tuple(granted.projectionAsked)).toEqual(
+        tuple(granted.operationAsked),
+      );
 
       // Release admission refused: only the emergency workflow depends on it.
       h.admission.admitted = false;

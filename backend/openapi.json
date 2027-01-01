@@ -53116,6 +53116,79 @@
         ]
       }
     },
+    "/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets": {
+      "get": {
+        "operationId": "CommModerationRemedyTargetsController_list",
+        "parameters": [
+          {
+            "name": "decisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationRemedyTargetsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, step-up required, or the actor is conflicted"
+          },
+          "404": {
+            "description": "Decision not found in this tenant"
+          },
+          "409": {
+            "description": "The case has no successful appeal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the targets a restoration of this case may name",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/emergency/incidents": {
       "post": {
         "operationId": "CommEmergencyController_initiate",
@@ -170262,6 +170335,194 @@
         "x-brightpath-operation": "PROGRESSION_POLICY_READ"
       }
     },
+    "/api/v1/progression/policy-references": {
+      "post": {
+        "description": "Needs a person the school named for progression.policy, or the school-issued progression.policy.approve operation grant. A reference is never edited: add another to replace it.",
+        "operationId": "ProgressionPolicyReferencesController_add",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated key (8 to 128 URL-safe characters) bound to this operation, the caller and the request content. Send the same key with the same body to retry.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionPolicyReferenceAddDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyReferenceViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST (same key or intent_id, different request; nothing written), IDEMPOTENCY_OUTCOME_INDETERMINATE (an earlier attempt has no recorded outcome; read the resource before using a new key), or a domain conflict named by its code"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add one reference a progression policy of the school may cite",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "ZERO_OR_ONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_REFERENCE_ADD"
+      },
+      "get": {
+        "description": "Newest first, at most 100 a page, optionally of one kind. Needs the same person as drafting.",
+        "operationId": "ProgressionPolicyReferencesController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rule",
+                "evidence",
+                "notice",
+                "appeal"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor of the previous page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ProgressionPolicyReferencePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROGRESSION.CAPABILITY.NOT_GRANTED, PROGRESSION.DECIDER.CONFLICT or PROGRESSION.APPEAL.SAME_REVIEWER"
+          },
+          "404": {
+            "description": "RELEASE.OPERATION.DISABLED when the release profile does not admit the operation; otherwise PROGRESSION.RESOURCE.NOT_FOUND, identical for an absent and an out-of-scope id"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the progression policy references of the school",
+        "tags": [
+          "Learner membership"
+        ],
+        "x-brightpath-capabilities": [],
+        "x-brightpath-effect": "NONE",
+        "x-brightpath-operation": "PROGRESSION_POLICY_REFERENCE_LIST"
+      }
+    },
     "/api/v1/university/faculties/{id}/versions": {
       "post": {
         "operationId": "UniversityFacultyVersionsController_createDraft",
@@ -201188,6 +201449,267 @@
         "summary": "Revoke the endorsement of a reply version",
         "tags": [
           "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/governance/{family}/sources": {
+      "get": {
+        "operationId": "LmsGovernanceController_sources",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lms_capability_profile",
+                "lms_external_resource_registry",
+                "lms_transfer_limits"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GovernanceChoices"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List school evidence available for review",
+        "tags": [
+          "LMS Governance"
+        ]
+      }
+    },
+    "/api/v1/lms/governance/{family}/versions": {
+      "get": {
+        "operationId": "LmsGovernanceController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lms_capability_profile",
+                "lms_external_resource_registry",
+                "lms_transfer_limits"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceHistoryPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Immutable school review history, newest first",
+        "tags": [
+          "LMS Governance"
+        ]
+      },
+      "post": {
+        "operationId": "LmsGovernanceController_publish",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "lms_capability_profile",
+                "lms_external_resource_registry",
+                "lms_transfer_limits"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LmsGovernancePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsGovernanceVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Stale evidence, conflict or self approval"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft, publish or withdraw a school review, not a release admission",
+        "tags": [
+          "LMS Governance"
         ]
       }
     },
@@ -265956,6 +266478,11 @@
           "nextCursor": {
             "type": "string",
             "nullable": true
+          },
+          "without_school_count": {
+            "type": "number",
+            "nullable": true,
+            "description": "Grant approvers only: cases with no school; null when not counted"
           }
         },
         "required": [
@@ -265968,10 +266495,17 @@
         "type": "object",
         "properties": {
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommModerationCaseSummaryDto"
             }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "meta": {
             "$ref": "#/components/schemas/CommModerationCaseListMetaDto"
@@ -265979,6 +266513,7 @@
         },
         "required": [
           "data",
+          "pagination",
           "meta"
         ]
       },
@@ -266136,6 +266671,11 @@
             "description": "Plain-language reasons recorded with the step",
             "maxLength": 1000
           },
+          "reviewed_version": {
+            "type": "number",
+            "description": "The sequence number of the last step the reviewer read; a case that changed since is refused",
+            "minimum": 1
+          },
           "outcome": {
             "type": "string",
             "enum": [
@@ -266155,6 +266695,7 @@
         "required": [
           "intent_id",
           "reasons",
+          "reviewed_version",
           "outcome"
         ]
       },
@@ -266170,6 +266711,11 @@
             "type": "string",
             "description": "Plain-language reasons recorded with the step",
             "maxLength": 1000
+          },
+          "reviewed_version": {
+            "type": "number",
+            "description": "The sequence number of the last step the reviewer read; a case that changed since is refused",
+            "minimum": 1
           },
           "scope": {
             "type": "string",
@@ -266198,6 +266744,7 @@
         "required": [
           "intent_id",
           "reasons",
+          "reviewed_version",
           "scope",
           "duration_hours",
           "conditions",
@@ -266390,6 +266937,65 @@
         "required": [
           "step",
           "remedies"
+        ]
+      },
+      "CommModerationRemedyTargetDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "participant_access",
+              "message_visibility",
+              "file_access",
+              "recipient_relationship"
+            ]
+          },
+          "target_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Value of the remedy target_ref"
+          },
+          "label": {
+            "type": "string",
+            "description": "A position in the case; never a person or file name"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ],
+            "nullable": true,
+            "description": "Set for recipient_relationship only"
+          }
+        },
+        "required": [
+          "kind",
+          "target_ref",
+          "label",
+          "purpose"
+        ]
+      },
+      "CommModerationRemedyTargetsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommModerationRemedyTargetDto"
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when a source held more than its bound of 100"
+          }
+        },
+        "required": [
+          "data",
+          "complete"
         ]
       },
       "CommEmergencyInitiateDto": {
@@ -350040,6 +350646,117 @@
           "complete"
         ]
       },
+      "ProgressionPolicyReferenceAddDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "evidence",
+              "notice",
+              "appeal"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "What the record says, or where the school keeps it"
+          }
+        },
+        "required": [
+          "intent_id",
+          "kind",
+          "title",
+          "body"
+        ]
+      },
+      "ProgressionPolicyReferenceViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference_no": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "evidence",
+              "notice",
+              "appeal"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "What a policy version cites"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reference_no",
+          "kind",
+          "code",
+          "title",
+          "body",
+          "created_at"
+        ]
+      },
+      "ProgressionPolicyReferencePageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressionPolicyReferenceViewDto"
+            }
+          },
+          "next_cursor": {
+            "type": "number",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "True when no further page exists"
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor",
+          "complete"
+        ]
+      },
       "InstitutionModelFacultyVersionCreateDto": {
         "type": "object",
         "properties": {
@@ -369915,6 +370632,157 @@
           "reason",
           "intent_id",
           "reply_version"
+        ]
+      },
+      "GovernanceChoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "label"
+        ]
+      },
+      "GovernanceChoices": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GovernanceChoice"
+            }
+          },
+          "after": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "LmsGovernanceVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "sourceId",
+          "sourceVersion",
+          "label",
+          "state",
+          "reason",
+          "recordedAt",
+          "ownDraft"
+        ]
+      },
+      "LmsGovernanceHistoryPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LmsGovernanceVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "LmsGovernancePublishDto": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish",
+              "withdraw"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "sourceId",
+          "sourceVersion",
+          "action",
+          "reason"
         ]
       },
       "LmsOfflinePreloadAuthorizeDto": {

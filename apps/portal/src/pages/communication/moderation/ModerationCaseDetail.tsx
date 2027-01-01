@@ -58,6 +58,7 @@ export function ModerationCaseDetail({ reportId, caps, online }: ModerationCaseD
   const onError = (error: unknown) => {
     const code = errorCode(error);
     if (code && CONFLICT_CODES.has(code)) setConflicted(true);
+    if (code === 'MODERATION_CASE_CHANGED') refresh();
   };
 
   if (query.isLoading) return <LoadingState label="Loading case…" />;
@@ -75,6 +76,7 @@ export function ModerationCaseDetail({ reportId, caps, online }: ModerationCaseD
   const state = kase.state;
   const decisionId = latestDecisionId(kase.steps);
   const disabled = !online || conflicted;
+  const reviewedVersion = kase.steps.reduce((max, s) => Math.max(max, s.seq), 0);
   const common = { disabled, onDone: refresh, onError };
 
   return (
@@ -143,7 +145,7 @@ export function ModerationCaseDetail({ reportId, caps, online }: ModerationCaseD
             />
           )}
           {caps.has('communication.moderation.restrict') && state === 'decided_violation' && decisionId && (
-            <ModerationRestrictForm decisionId={decisionId} {...common} />
+            <ModerationRestrictForm decisionId={decisionId} reviewedVersion={reviewedVersion} {...common} />
           )}
           {caps.has('communication.moderation.appeal.resolve') && state === 'appealed' && (
             <ModerationStepForm
@@ -155,7 +157,7 @@ export function ModerationCaseDetail({ reportId, caps, online }: ModerationCaseD
                 { value: 'overturned', label: 'Appeal rejected (the decision stands)' },
               ]}
               submitLabel="Record appeal outcome"
-              submit={(input) => resolveAppeal(reportId, input)}
+              submit={(input) => resolveAppeal(reportId, { ...input, reviewed_version: reviewedVersion })}
               {...common}
             />
           )}

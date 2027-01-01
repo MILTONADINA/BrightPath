@@ -52,7 +52,7 @@ export function EnrolLearnerForm({
   const authorized = record && record.learnerId === learner?.id && record.kind === kindChosen ? record : null;
   const held = authorizing.state !== 'idle' || enrolling.state !== 'idle';
   const paged = cohorts === undefined;
-  const pages = useCohortChoices(online && paged);
+  const pages = useCohortChoices(online && paged, organizationId);
   const open = (cohorts ?? pages.rows).filter((cohort) => cohort.status === 'published');
 
   async function authorize() {

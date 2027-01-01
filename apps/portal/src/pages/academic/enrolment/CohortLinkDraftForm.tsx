@@ -16,7 +16,7 @@ export function CohortLinkDraftForm({ school, online, onDrafted }: Props) {
   const [cohortId, setCohortId] = useState('');
   const [sectionId, setSectionId] = useState('');
   const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
-  const cohorts = useCohortChoices(online);
+  const cohorts = useCohortChoices(online, school);
   const options = useInfiniteQuery({
     queryKey: ['cohort-section-options', school, cohortId],
     enabled: online && !!cohortId,

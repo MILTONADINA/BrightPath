@@ -65,9 +65,10 @@ export function useStaffChoices(online: boolean) {
   return { ...list, choices };
 }
 
-export function useCohortChoices(online: boolean) {
+/** Pass the acting school where it can change, so no other school's page is shown. */
+export function useCohortChoices(online: boolean, school = '') {
   const admitted = useIsOperationAdmitted('BP-ACADEMIC-COHORT-001');
-  const list = useServerList('academic-cohort-choices', fetchCohortChoices, online, admitted, 'cohort');
+  const list = useServerList(`academic-cohort-choices:${school}`, fetchCohortChoices, online, admitted, 'cohort');
   const choices: Choice[] = list.rows.map((c) => ({
     value: c.id,
     label: `${c.name}, level ${c.level_code}, version ${c.version_no}`,

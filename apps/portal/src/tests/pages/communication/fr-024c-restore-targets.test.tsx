@@ -79,9 +79,10 @@ describe('FR-024.c restore targets are picked from the case', () => {
     expect(screen.queryByRole('button', { name: 'Record restoration' })).not.toBeInTheDocument();
   });
 
-  it('asks for the second factor when the read refuses with the step-up', async () => {
+  it('has no second-factor message of its own: the shared step-up asks', async () => {
     openRestore(apiError('SECURITY.STEP_UP.REQUIRED'));
-    expect(await screen.findByText('Confirm your second factor, then try again.')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
+    expect(screen.queryByText(/second factor/i)).not.toBeInTheDocument();
   });
 
   it('says so when the list left targets out', async () => {

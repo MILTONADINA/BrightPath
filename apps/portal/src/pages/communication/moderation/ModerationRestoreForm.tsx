@@ -26,7 +26,7 @@ import {
   fetchRemedyTargets,
   restoreUnderDecision,
 } from '@/lib/api/comm-moderation';
-import { useIntent } from '@/components/communication-safety/hooks';
+import { useContentIntent } from './useContentIntent';
 import {
   ErrorStateBox,
   LoadingState,
@@ -67,7 +67,7 @@ export interface ModerationRestoreFormProps {
 }
 
 export function ModerationRestoreForm({ decisionId, disabled, onDone, onError }: ModerationRestoreFormProps) {
-  const { intentId, renew } = useIntent();
+  const { intentFor, forget } = useContentIntent();
   const [drafts, setDrafts] = useState<Draft[]>([emptyDraft()]);
   const [reasons, setReasons] = useState('');
   const [touched, setTouched] = useState(false);
@@ -81,23 +81,27 @@ export function ModerationRestoreForm({ decisionId, disabled, onDone, onError }:
   const targetsOf = (kind: Draft['kind']) => (targets.data?.data ?? []).filter((t) => t.kind === kind);
 
   const mutation = useMutation({
-    mutationFn: () =>
-      restoreUnderDecision(decisionId, {
-        intent_id: intentId,
+    mutationFn: () => {
+      const content = {
         reasons: reasons.trim(),
         remedies: drafts.map<Remedy>((d) => {
           const purpose = targetsOf(d.kind).find((t) => t.target_ref === d.target_ref)?.purpose;
           return { kind: d.kind as RemedyKind, target_ref: d.target_ref, ...(purpose ? { purpose } : {}) };
         }),
-      }),
+      };
+      return restoreUnderDecision(decisionId, {
+        intent_id: intentFor({ decisionId, ...content }),
+        ...content,
+      });
+    },
     onSuccess: (res) => {
-      renew();
+      forget();
       setResult(res);
       onDone();
     },
     onError: (error) => {
       const code = errorCode(error);
-      if (code && RENEW_INTENT_CODES.has(code)) renew();
+      if (code && RENEW_INTENT_CODES.has(code)) forget();
       onError(error);
     },
   });

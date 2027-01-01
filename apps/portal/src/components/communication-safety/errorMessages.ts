@@ -8,7 +8,6 @@ import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 const MESSAGES: Record<string, string> = {
   COMM_CAPABILITY_NOT_GRANTED: 'You do not have permission to do this.',
-  'SECURITY.STEP_UP.REQUIRED': 'Confirm your second factor, then try again.',
   'RELEASE.OPERATION.DISABLED': 'This feature is not available for your school.',
   RELEASE_OPERATION_DISABLED: 'This feature is not available for your school.',
   'RELEASE.AUTHORITY.UNAVAILABLE': 'This feature is temporarily unavailable. Try again later.',
@@ -16,6 +15,8 @@ const MESSAGES: Record<string, string> = {
   MESSAGE_RECIPIENT_UNAVAILABLE: 'This person cannot be messaged.',
   // Moderation
   MODERATION_CASE_UNAVAILABLE: 'This case is not available.',
+  MODERATION_CASE_CHANGED: 'This case changed since you read it. Read it again before you decide.',
+  MODERATION_REMEDY_TARGET_UNKNOWN: 'That remedy is no longer part of this case. Refresh and try again.',
   MODERATION_STEP_NOT_ALLOWED: 'This step is not allowed at the case’s current stage. Refresh and try again.',
   MODERATION_ACTOR_CONFLICTED: 'This case was passed to another reviewer because of a conflict.',
   MODERATION_REVIEWER_NOT_INDEPENDENT: 'This case was passed to another reviewer because of a conflict.',

@@ -113,7 +113,7 @@ export function decideCase(
 
 export function resolveAppeal(
   reportId: string,
-  input: ReasonedInput & { outcome: 'upheld' | 'overturned' },
+  input: ReasonedInput & { outcome: 'upheld' | 'overturned'; reviewed_version: number },
 ): Promise<ModerationStep> {
   return idempotentPost<ModerationStep>(`${caseBase(reportId)}/appeal-outcome`, {
     ...input,
@@ -125,6 +125,7 @@ export type RestrictionScope = (typeof RESTRICTION_SCOPES)[number];
 export const RESTRICTION_MAX_HOURS = 8760;
 
 export interface RestrictInput extends ReasonedInput {
+  reviewed_version: number;
   scope: RestrictionScope;
   duration_hours: number;
   conditions: string;

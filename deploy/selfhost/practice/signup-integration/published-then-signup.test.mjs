@@ -225,6 +225,12 @@ test('what two operators publish over HTTP is what a new school signs up against
   }
   await Promise.all([[north, northCode], [south, southCode]].map(([browser, code]) =>
     http().post(`${signup}/confirm`).set(browser).send({ code }).expect(200)));
+  // Each live browser session resumes without the other person's mail address.
+  for (const [own, otherEmail] of [[north, emails[1]], [south, emails[0]]]) {
+    const read = await http().get(`${signup}/resume`).set(own);
+    assert.equal(read.status, 200);
+    assert.ok(!JSON.stringify(read.body).includes(otherEmail));
+  }
   const opened = await Promise.all([open(north, 'idem-north', 'North school'), open(south, 'idem-south', 'South school')]);
   for (const one of opened) assert.equal(one.status, 200, JSON.stringify(one.body));
   const { rows: commits } = await pg.query(`SELECT verified_email, founder_subject, result FROM school_signup_commits

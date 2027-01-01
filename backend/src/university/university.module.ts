@@ -45,6 +45,7 @@ import { UniversityTertiaryWaitlistController } from './tertiary-waitlist.contro
 import { TertiaryRegistrationSubmitController } from './tertiary-registration-submit.controller';
 import { UniversityRegistrationSubmitService } from './university-registration-submit.service';
 import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
+import { UniversityRegistrationAdmittedCommitService } from './university-registration-admitted-commit.service';
 import { UniversityWaitlistJoinService } from './university-waitlist-join.service';
 import { UniversityWaitlistOfferService } from './university-waitlist-offer.service';
 import { TertiaryWaitlistResponseController } from './tertiary-waitlist-response.controller';
@@ -268,6 +269,7 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityWaitlistJoinService,
     UniversityRegistrationSubmitService,
     UniversityRegistrationGrantGate,
+    UniversityRegistrationAdmittedCommitService,
     UniversityWaitlistOfferService,
     UniversityWaitlistResponseService,
     {

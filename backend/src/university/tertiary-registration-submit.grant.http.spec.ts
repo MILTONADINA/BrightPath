@@ -359,6 +359,12 @@ const submit = (over: Row = {}) =>
   request(app.getHttpServer())
     .post('/tertiary/registrations/submit')
     .send(body(over));
+const commit = () => {
+  const { validated_versions: _unused, ...plain } = body();
+  return request(app.getHttpServer())
+    .post('/tertiary/registrations')
+    .send(plain);
+};
 const evaluate = () => {
   const { student_id, academic_year_id, semester, offering_ids } = body();
   return request(app.getHttpServer())
@@ -387,6 +393,7 @@ describe('J071 course registration by the stored grant', () => {
       await start({ proven: true, roles: [role] });
       await evaluate().expect(403);
       await submit().expect(403);
+      await commit().expect(403);
       expect(writes()).toBe(0);
     },
   );
@@ -395,7 +402,7 @@ describe('J071 course registration by the stored grant', () => {
     ['another school', { organization_id: OTHER_SCHOOL }],
     ['another tenant', { tenant_id: OTHER_TENANT }],
   ])('a grant of %s admits nobody here', async (_name, over) => {
-    await start({ proven: true, roles: ['admin'] });
+    await start();
     w.grants.rows.push(grantRow(over));
     const response = await submit();
     expect([403, 404]).toContain(response.status);
@@ -478,6 +485,62 @@ describe('J071 course registration by the stored grant', () => {
     );
     await expect(refused).rejects.toMatchObject({ provenNoEffect: true });
     expect(writes()).toBe(0);
+  });
+
+  it('the plain commit admits the grant holder, and never for their own record', async () => {
+    await start();
+    w.grants.rows.push(grantRow());
+    w.tables.students[0].profile_id = PERSON;
+    await commit().expect(403);
+    expect(writes()).toBe(0);
+    w.tables.students[0].profile_id = null;
+    await commit().expect(200);
+    expect(w.tables.tertiary_registration_aggregates).toHaveLength(1);
+  });
+
+  it('the plain commit reads the grant again after the offering lock', async () => {
+    await start();
+    w.grants.rows.push(grantRow());
+    w.live.onLock = revoke;
+    await commit().expect(403);
+    expect(writes()).toBe(0);
+  });
+
+  it.each([SCHOOL, OTHER_SCHOOL])(
+    'a holder at two schools registers only under the offering school (%s revoked)',
+    async (revoked) => {
+      await start();
+      w.grants.rows.push(
+        grantRow(),
+        grantRow({ id: 'grant-9', organization_id: OTHER_SCHOOL }),
+        grantRow({
+          id: 'staff-other',
+          organization_id: OTHER_SCHOOL,
+          role: 'teacher',
+          operations: [],
+        }),
+      );
+      w.revocations.rows.push({
+        tenant_id: TENANT,
+        grant_id: revoked === SCHOOL ? 'grant-1' : 'grant-9',
+      });
+      await submit().expect(revoked === SCHOOL ? 403 : 200);
+    },
+  );
+
+  it('is not admitted to a production release runtime', async () => {
+    await start();
+    w.grants.rows.push(grantRow());
+    const marker = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const response = await submit().expect(404);
+      expect(JSON.stringify(response.body)).toContain(
+        'RELEASE.OPERATION.DISABLED',
+      );
+    } finally {
+      process.env.NODE_ENV = marker;
+    }
   });
 
   it('a holder who is the learner never submits their own registration', async () => {

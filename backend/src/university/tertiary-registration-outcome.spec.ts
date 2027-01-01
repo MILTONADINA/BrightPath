@@ -1,3 +1,5 @@
+import { UniversityRegistrationAdmittedCommitService } from './university-registration-admitted-commit.service';
+import { UniversityRegistrationGrantGate } from './university-registration-grant.helper';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -114,6 +116,12 @@ async function setup(
     controllers: [TertiaryRegistrationController],
     providers: [
       UniversityTertiaryRegistrationService,
+      UniversityRegistrationAdmittedCommitService,
+      // J071: the grant gate has its own route spec (submit.grant.http).
+      {
+        provide: UniversityRegistrationGrantGate,
+        useValue: { require: () => Promise.resolve() },
+      },
       { provide: PrismaService, useValue: prisma },
       { provide: TertiaryRegistrationFeePolicy, useValue: fees },
     ],

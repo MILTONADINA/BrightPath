@@ -22,7 +22,13 @@ import {
   CommitTertiaryRegistrationDto,
   TertiaryRegistrationCommitResponseDto,
 } from './dto/tertiary-registration-commit.dto';
-import { UniversityTertiaryRegistrationService } from './university-registration-commit.service';
+import { UniversityRegistrationAdmittedCommitService } from './university-registration-admitted-commit.service';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import {
+  REGISTRATION_SUBMIT_CAPABILITY,
+  tertiaryRegistrationReplayView,
+} from './university-registration-grant.helper';
+import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const REGISTRATION_ROLES = [
@@ -43,10 +49,12 @@ const REGISTRATION_ROLES = [
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TertiaryRegistrationController {
   constructor(
-    private readonly service: UniversityTertiaryRegistrationService,
+    private readonly service: UniversityRegistrationAdmittedCommitService,
   ) {}
 
   @Post('registrations')
+  @AdmitsSchoolGrant(REGISTRATION_SUBMIT_CAPABILITY)
+  @ReplayedThrough(tertiaryRegistrationReplayView)
   @Roles(...REGISTRATION_ROLES)
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60_000 } })

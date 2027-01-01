@@ -1,3 +1,4 @@
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AcademicActor } from './academic-publication-actor.helper';
@@ -98,14 +99,18 @@ export class GradeReviewService {
       payload: object;
     },
   ) {
-    const version = await loadScopedVersion(this.prisma, actor, versionId);
+    const version = await beforeWrite(() =>
+      loadScopedVersion(this.prisma, actor, versionId),
+    );
     return runAcademicIntentOnce(
       this.prisma,
       actor,
       intentId,
       { versionId, ...input.payload },
       async (tx) => {
-        await assertGradeReviewable(tx, actor, version, input);
+        await beforeWrite(() =>
+          assertGradeReviewable(tx, actor, version, input),
+        );
         const next = await appendVersion(
           tx,
           actor,
@@ -137,7 +142,6 @@ export class GradeReviewService {
         return next.id;
       },
       (id) => loadVersionView(this.prisma, actor, id),
-      () => assertGradeReviewable(this.prisma, actor, version, input),
     );
   }
 }

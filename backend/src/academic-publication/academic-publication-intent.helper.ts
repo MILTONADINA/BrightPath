@@ -1,3 +1,5 @@
+import { checkAcademicWrite } from './academic-write-authority.helper';
+import { beforeWrite } from '../common/errors/before-write.helper';
 import { createHash } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
@@ -63,7 +65,7 @@ function isUniqueOrSerializationFailure(error: unknown): boolean {
 }
 
 /**
- * Run `effect` at most once for this intent, inside one serializable-by-default
+ * Run `effect` at most once for this intent, inside one school-serialized
  * transaction that also records the intent. `effect` returns the id of the
  * row that represents the outcome; `load` turns that id into the response.
  * `guard` (pre-transaction refusals that may persist conflict evidence) runs
@@ -79,15 +81,21 @@ export async function runAcademicIntentOnce<T>(
   load: (resultRef: string) => Promise<T>,
   guard?: () => Promise<void>,
   isolationLevel: Prisma.TransactionIsolationLevel = Prisma
-    .TransactionIsolationLevel.Serializable,
+    .TransactionIsolationLevel.ReadCommitted,
 ): Promise<T> {
   const digest = effectDigest({ operation: actor.operation, payload });
-  const prior = await findIntent(prisma, actor, intentId, digest);
-  if (prior) return load(prior);
-  if (guard) await guard();
+  // Preliminary guards may record durable conflict evidence. Never mark those
+  // refusals as effect-free or run them for an already recorded intent.
+  if (guard && !(await findIntent(prisma, actor, intentId, digest)))
+    await guard();
   try {
     const resultRef = await prisma.$transaction(
       async (tx) => {
+        await checkAcademicWrite(tx, actor);
+        const prior = await beforeWrite(() =>
+          findIntent(tx, actor, intentId, digest),
+        );
+        if (prior) return prior;
         const ref = await effect(tx);
         await tx.academic_publication_intents.create({
           data: {
@@ -133,7 +141,13 @@ export async function runAcademicIntentOnce<T>(
     return load(resultRef);
   } catch (error) {
     if (!isUniqueOrSerializationFailure(error)) throw error;
-    const raced = await findIntent(prisma, actor, intentId, digest);
+    const raced = await prisma.$transaction(
+      async (tx) => {
+        await checkAcademicWrite(tx, actor);
+        return findIntent(tx, actor, intentId, digest);
+      },
+      { isolationLevel },
+    );
     if (raced) return load(raced);
     throw new DomainException(
       ErrorCode.GRADE_CONCURRENT_CHANGE,

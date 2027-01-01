@@ -4877,6 +4877,8 @@
 "backend/src/academic-publication/academic-publication-reads.controller.ts",
 "backend/src/academic-publication/academic-publication-reviews.controller.ts",
 "backend/src/academic-publication/academic-publication.module.ts",
+"backend/src/academic-publication/academic-replay.helper.ts",
+"backend/src/academic-publication/academic-write-authority.helper.ts",
 "backend/src/academic-publication/dto/academic-publication-awaiting.dto.ts",
 "backend/src/academic-publication/dto/academic-publication-bulk.dto.ts",
 "backend/src/academic-publication/dto/academic-publication-common.dto.ts",

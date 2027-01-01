@@ -28,15 +28,20 @@ import { GradeReviewService } from './grade-review.service';
  * or school decision (docs/evidence/g1-6-decisions-20261218.md).
  */
 
+import { academicAuthorityRows } from './academic-factor.spec-helper';
 const OTHER_APPROVER = '77777777-7777-4777-8777-777777777779';
 
 const signedIn: CanActivate = {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<{
       headers: Record<string, string>;
-      user?: { sub: string; tenant_id: string };
+      user?: { sessionId: string; sub: string; tenant_id: string };
     }>();
-    req.user = { sub: req.headers['x-test-principal'], tenant_id: TENANT };
+    req.user = {
+      sessionId: 'session-1',
+      sub: req.headers['x-test-principal'],
+      tenant_id: TENANT,
+    };
     return true;
   },
 };
@@ -61,6 +66,10 @@ describe('issuer versus approver on the grade decision route', () => {
   it('BP-GRADE-APPROVE-001 the preparer of a grade who also holds an approving grant is refused at the decision route with nothing appended, and another approver is admitted', async () => {
     const db = new FakeAcademicDb();
     seedSchool(db);
+    Object.assign(db, {
+      $queryRaw: async (query: { text: string }) =>
+        academicAuthorityRows(query),
+    });
     allowAssignment();
     db.tables.organizations = [
       {

@@ -1,3 +1,4 @@
+import { academicAuthorityRows } from './academic-factor.spec-helper';
 /**
  * One in-memory store for the grade chain on a definition: the define path, the
  * grant tables and the grade lifecycle. Two admitted people and, at a sibling
@@ -172,14 +173,15 @@ export function world(options: { storedLegacy?: boolean } = {}) {
           return (work: (tx: unknown) => unknown) => work(prisma);
         if (key === '$queryRaw')
           return (query: { text?: string; values?: unknown[] }) =>
-            query?.text?.includes('grade_versions')
+            academicAuthorityRows(query) ??
+            (query?.text?.includes('grade_versions')
               ? Promise.resolve(
                   selectQueueIds(
                     db.rows('grade_versions') as never,
                     query as never,
                   ),
                 )
-              : define.$queryRaw();
+              : define.$queryRaw());
         // The legacy table stays empty; every read answers from its rows.
         if (key === 'assessments' && options.storedLegacy)
           return storedAssessments(base().assessments);

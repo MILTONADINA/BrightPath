@@ -20,6 +20,7 @@ import {
   type AwaitingPublicationRow,
 } from '@/lib/api/academic-publication/grade-awaiting-publication';
 import { formatGradeValue } from './LifecycleAlerts.helpers';
+import { gradeScopeKey, useGradeScope } from './PublishedGradesTable.helpers';
 import { PublishGradeDialog } from './PublishGradeDialog';
 
 const PAGE_SIZE = 50;
@@ -27,9 +28,11 @@ const COLUMNS = ['Assessment', 'Subject', 'Learner', 'Version', 'Value', 'Public
 
 export function AwaitingPublicationPanel() {
   const queryClient = useQueryClient();
+  const scope = useGradeScope();
   const [chosen, setChosen] = useState<AwaitingPublicationRow | null>(null);
   const query = useInfiniteQuery({
-    queryKey: ['academic-publication', 'awaiting-publication'],
+    queryKey: [...gradeScopeKey(scope), 'awaiting-publication'],
+    refetchOnMount: 'always',
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => listAwaitingPublication({ cursor: pageParam, limit: PAGE_SIZE }),
     getNextPageParam: (last) => last.next_cursor ?? undefined,
@@ -38,10 +41,10 @@ export function AwaitingPublicationPanel() {
   // Closing after a refusal or a success re-reads: the row may have moved on.
   const close = () => {
     setChosen(null);
-    void queryClient.invalidateQueries({ queryKey: ['academic-publication'] });
+    void queryClient.invalidateQueries({ queryKey: gradeScopeKey(scope), type: 'all' });
   };
 
-  if (query.isPending) {
+  if (query.isPending || query.isRefetching || query.isPaused) {
     return <Unanswered paused={query.isPaused} label="Loading grades..." retry={() => void query.refetch()} />;
   }
   if (query.isError && !query.isFetchNextPageError) {

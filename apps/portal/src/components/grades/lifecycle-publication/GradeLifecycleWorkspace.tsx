@@ -18,7 +18,7 @@ import type {
 import { AppealsPanel } from './AppealsPanel';
 import { GradeHistoryPanel } from './GradeHistoryPanel';
 import { PublishedGradesTable } from './PublishedGradesTable';
-import { publishedGradesKey } from './PublishedGradesTable.helpers';
+import { gradeScopeKey, useGradeScope } from './PublishedGradesTable.helpers';
 import { LearnerPicker } from './LearnerPicker';
 
 type TabKey = 'published' | 'history' | 'appeals';
@@ -32,17 +32,15 @@ interface Props {
 
 export function GradeLifecycleWorkspace({ assessmentId, appealStageEnabled, learnerLabel }: Props) {
   const queryClient = useQueryClient();
+  const scope = useGradeScope();
   const [tab, setTab] = useState<TabKey>('published');
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [appealTarget, setAppealTarget] = useState<GradeVersionView | null>(null);
   const leave = useGuardedLeave();
 
   const invalidatePublished = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: publishedGradesKey(assessmentId) });
-    void queryClient.invalidateQueries({
-      queryKey: ['academic-publication', 'history', assessmentId],
-    });
-  }, [queryClient, assessmentId]);
+    void queryClient.invalidateQueries({ queryKey: gradeScopeKey(scope), type: 'all' });
+  }, [queryClient, scope]);
 
   const openHistory = (row: PublishedGradeRow) => {
     setLearnerId(row.learner_id);

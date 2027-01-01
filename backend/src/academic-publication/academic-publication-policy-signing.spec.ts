@@ -98,9 +98,9 @@ it('BP-ASSESSMENT-POLICY-001 draft then sign enables only that school and audits
   await expect(
     loadSignedAcademicPolicy(db.asPrisma(), actor),
   ).rejects.toMatchObject({ code: 'ACADEMIC.POLICY.NOT_SIGNED' });
-  expect(db.isolations).toEqual(['Serializable']);
+  expect(db.isolations).toEqual(['ReadCommitted']);
   await service.sign(signer, row.id);
-  expect(db.isolations).toEqual(['Serializable', 'ReadCommitted']);
+  expect(db.isolations).toEqual(['ReadCommitted', 'ReadCommitted']);
   await expect(
     loadSignedAcademicPolicy(db.asPrisma(), actor),
   ).resolves.toMatchObject({

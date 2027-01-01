@@ -29,6 +29,7 @@ export function useIntentAction<TPayload, TResult>(
 ): IntentActionState<TPayload, TResult> {
   const intentRef = useRef<string>(newAcademicIntentId());
   const lockedPayload = useRef<TPayload | null>(null);
+  const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<LifecycleErrorView | null>(null);
   const [result, setResult] = useState<TResult | null>(null);
@@ -36,6 +37,8 @@ export function useIntentAction<TPayload, TResult>(
 
   const submit = useCallback(
     async (payload: TPayload): Promise<TResult | null> => {
+      if (inFlight.current) return null;
+      inFlight.current = true;
       const effective = lockedPayload.current ?? payload;
       setPending(true);
       setError(null);
@@ -58,6 +61,7 @@ export function useIntentAction<TPayload, TResult>(
         setError(view);
         return null;
       } finally {
+        inFlight.current = false;
         setPending(false);
       }
     },

@@ -156,4 +156,32 @@ describe('J071 a learner registers themself', () => {
       .expect(403);
     expect(w.tables.tertiary_registration_aggregates).toHaveLength(0);
   });
+
+  it('AC2: an account link removed while the lock is waited for refuses', async () => {
+    await start();
+    w.live.onLock = () => {
+      w.tables.students[0].profile_id = null;
+    };
+    await submit().expect(403);
+    expect(seats()).toBe(0);
+    w.live.onLock = () => {};
+    w.tables.students[0].profile_id = PERSON;
+    await submit().expect(200);
+    w.live.onLock = () => {
+      w.tables.students[0].profile_id = null;
+    };
+    await withdraw().expect(403);
+    expect(w.tables.tertiary_registration_transitions).toHaveLength(0);
+  });
+
+  it('AC2: another account cannot send the first learner intent', async () => {
+    await start();
+    await submit().expect(200);
+    w.actor = SECOND;
+    w.tables.students[1].profile_id = SECOND;
+    await submit().expect(403);
+    const own = await submit({ student_id: LEARNER_TWO });
+    expect(own.status).not.toBe(200);
+    expect(w.tables.tertiary_registration_aggregates).toHaveLength(1);
+  });
 });

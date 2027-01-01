@@ -263,4 +263,33 @@ describe('J071 course registration by the stored grant', () => {
     expect(JSON.stringify(response.body)).toContain('REGISTRATION_INTENT');
     expect(w.tables.tertiary_registration_aggregates).toHaveLength(1);
   });
+
+  it.each(['admin', 'registrar'])(
+    'AC2 plain commit: the %s label with no grant writes nothing',
+    async (role) => {
+      await start({ proven: true, roles: [role] });
+      await commit().expect(403);
+      expect(writes()).toBe(0);
+    },
+  );
+
+  it('AC2 plain commit: a grant of another school writes nothing', async () => {
+    await start();
+    w.grants.rows.push(grantRow({ organization_id: OTHER_SCHOOL }));
+    const response = await commit();
+    expect([403, 404]).toContain(response.status);
+    expect(writes()).toBe(0);
+  });
+
+  it('AC2 plain commit: another holder cannot reuse the first person intent', async () => {
+    await start();
+    w.grants.rows.push(
+      grantRow(),
+      grantRow({ id: 'grant-2', principal_id: SECOND }),
+    );
+    await commit().expect(200);
+    w.actor = SECOND;
+    await commit().expect(409);
+    expect(w.tables.tertiary_registration_aggregates).toHaveLength(1);
+  });
 });

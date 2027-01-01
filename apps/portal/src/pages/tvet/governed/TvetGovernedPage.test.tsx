@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import type { NavItem } from '@/hooks/useRoleNavigation';
+import { addBoundScreenNavItems } from '@/hooks/useRoleNavigation/nav-bound-screens';
 import TvetGovernedPage from './TvetGovernedPage';
 
 const state = vi.hoisted(() => ({ admitted: [] as string[], mayReview: [] as unknown[] }));
@@ -29,4 +32,14 @@ it('J085 without the list id the page shows nothing of the records', () => {
   state.admitted = [];
   page();
   expect(screen.getByText('Placement records are not available.')).toBeTruthy();
+});
+
+it('lists the menu entry for the approver list id alone, and for nobody without it', () => {
+  const items: NavItem[] = [];
+  addBoundScreenNavItems((item) => items.push(item), () => true);
+  const menu = (ids: string[]) =>
+    filterNavigation(items, { status: 'ready', admitted: new Set(ids), fetchedAtMs: Date.now() }, { mode: 'development' })
+      .items.filter((item) => item.href === '/tvet/governed-records');
+  expect(menu(['tvet.placement_record_request.list'])).toHaveLength(1);
+  expect(menu([])).toEqual([]);
 });

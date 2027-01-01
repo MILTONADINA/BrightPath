@@ -3,7 +3,15 @@
  * database and authentication are replaced.
  */
 import { Module, ValidationPipe, type INestApplication } from '@nestjs/common';
-import { APP_PIPE } from '@nestjs/core';
+import { APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import type { Prisma } from '@prisma/client';
+import * as rules from '../auth/role-grants/role-grant-rules.helper';
+import { SessionSecondFactorModule } from '../auth/role-grants/session-second-factor';
+import {
+  API_REPLAY_RETENTION_ENV,
+  API_REPLAY_WINDOW_ENV,
+} from '../common/api-replay/api-replay-window.config';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import request from 'supertest';
 import {
   grantWorld,
@@ -36,7 +44,9 @@ const body = (overrides: object = {}) => ({
 
 /** The application-wide pipe of app-setup.ts. */
 @Module({
+  imports: [SessionSecondFactorModule],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     {
       provide: APP_PIPE,
       useValue: new ValidationPipe({
@@ -51,7 +61,10 @@ class Validation {}
 
 describe('FR-015 transport handover authorities', () => {
   let app: INestApplication;
-  afterEach(() => app?.close());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    return app?.close();
+  });
 
   async function boot(
     arrange: (world: GrantWorld) => unknown,
@@ -64,12 +77,37 @@ describe('FR-015 transport handover authorities', () => {
         { id: AWAY, tenant_id: TENANT, organization_id: SIBLING, deleted_at: null }, // prettier-ignore
       ],
     });
-    world.db.$queryRaw = () =>
-      Promise.resolve([
-        secondFactor
+    const keys = world.rows('idempotency_keys');
+    const store = world.db.idempotency_keys;
+    if (!store) throw new Error('Missing idempotency table');
+    Object.assign(store, {
+      deleteMany: async ({
+        where,
+      }: {
+        where: { key: string; tenant_id: string; response: { equals: object } };
+      }) => {
+        const index = keys.findIndex(
+          (row) =>
+            row.key === where.key &&
+            row.tenant_id === where.tenant_id &&
+            JSON.stringify(row.response) ===
+              JSON.stringify(where.response.equals),
+        );
+        if (index < 0) return { count: 0 };
+        keys.splice(index, 1);
+        return { count: 1 };
+      },
+    });
+    world.db.$queryRaw = (sql: { text?: string }) =>
+      sql.text?.includes('transaction_isolation')
+        ? Promise.resolve([
+            { epoch_ms: Date.now(), isolation: 'read committed' },
+          ])
+        : Promise.resolve([
+            secondFactor
           ? { factor_id: 'f', elevated_at: new Date(), principal_epoch: 0, has_verified_factor: true } // prettier-ignore
           : { factor_id: null, elevated_at: null, principal_epoch: null, has_verified_factor: true }, // prettier-ignore
-      ]);
+          ]);
     arrange(world);
     app = await moduleOver(world, [TransportModule, Validation], {
       sessionId: 's-1',
@@ -101,6 +139,74 @@ describe('FR-015 transport handover authorities', () => {
       'transport.handover_authority.issue',
       'transport.handover_authority.revoke',
     ]);
+  });
+
+  it('releases the key if the grant ends under the lock, including before replay and revoke', async () => {
+    const { world, http } = await boot(granted);
+    const sent = body();
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      [API_REPLAY_WINDOW_ENV]: String(86_400_000),
+      [API_REPLAY_RETENTION_ENV]: String(172_800_000),
+    });
+    const issue = () =>
+      http.post(BASE).set('Idempotency-Key', sent.intent_id).send(sent);
+    const lock = jest.spyOn(rules, 'lockSchoolGrants');
+    const end = () =>
+      lock.mockImplementationOnce(async (tx, tenant, school) => {
+        expect(tx).toBe(world.db);
+        expect([tenant, school]).toEqual([TENANT, SCHOOL]);
+        if (!('access_grants' in tx)) throw new Error('missing transaction');
+        const grants =
+          tx.access_grants as Prisma.TransactionClient['access_grants'];
+        await grants.updateMany({
+          where: {
+            tenant_id: tenant,
+            organization_id: school,
+            principal_id: PERSON,
+            role: null,
+          },
+          data: { effective_to: new Date(0) },
+        });
+      });
+    end();
+    await issue().expect(403);
+    expect(world.rows('transport_handover_authorities')).toHaveLength(0);
+    expect(world.rows('audit_logs')).toHaveLength(0);
+    expect(world.rows('idempotency_keys')).toHaveLength(0);
+    granted(world);
+    const issued = await issue().expect(201);
+    expect(world.rows('idempotency_keys')).toHaveLength(1);
+    end();
+    await http.post(BASE).send(sent).expect(403);
+    await issue().expect(403);
+    granted(world);
+    end();
+    const revoke = () =>
+      http
+        .post(`${BASE}/${issued.body.id}/revocation`)
+        .set('Idempotency-Key', 'idem-0002')
+        .send({ reason: 'Ended' });
+    await revoke().expect(403);
+    expect(
+      world.rows('transport_handover_authorities')[0].revoked_at,
+    ).toBeFalsy();
+    expect(world.rows('audit_logs')).toHaveLength(1);
+    granted(world);
+    await revoke().expect(200);
+  });
+
+  it('refuses a role label alone', async () => {
+    const { http } = await boot((world) => {
+      world.rows('access_grants').length = 0;
+      world.rows('user_roles').push({
+        user_id: PERSON,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        role: 'school_administrator',
+      });
+    });
+    await http.post(BASE).send(body()).expect(403);
   });
 
   const LEARNERS = `${BASE}/learners`;

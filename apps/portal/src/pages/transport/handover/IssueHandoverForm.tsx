@@ -1,5 +1,5 @@
 /** Feature 38 FR-015.b: issue one dated authority for the chosen learner. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
@@ -14,6 +14,8 @@ import {
 const EMPTY = { recipient: '', from: '', to: '', verification: '', reason: '' };
 
 export function IssueHandoverForm({ studentId, onIssued }: { studentId: string; onIssued: () => void }) {
+  const sending = useRef(false);
+  const intent = useRef<{ content: string; body: IssueHandoverBody } | null>(null);
   const [values, setValues] = useState(EMPTY);
   // The exact request whose outcome is unknown; only it may be sent again.
   const [pending, setPending] = useState<IssueHandoverBody | null>(null);
@@ -21,12 +23,19 @@ export function IssueHandoverForm({ studentId, onIssued }: { studentId: string; 
   const issue = useMutation({
     mutationFn: issueHandoverAuthority,
     onSuccess: () => {
+      intent.current = null;
       setPending(null);
       setValues(EMPTY);
       onIssued();
     },
+    onSettled: () => { sending.current = false; },
     onError: (error, body) => setPending(isSaveOutcomeUnknown(error) ? body : null),
   });
+  function send(body: IssueHandoverBody) {
+    if (sending.current) return;
+    sending.current = true;
+    issue.mutate(body);
+  }
   const locked = issue.isPending || !!pending;
   const complete = !!(values.recipient.trim() && values.to && values.verification.trim() && values.reason.trim());
   const field = (key: keyof typeof EMPTY, label: string, max?: number, type?: string) => (
@@ -47,15 +56,22 @@ export function IssueHandoverForm({ studentId, onIssued }: { studentId: string; 
       aria-label="Issue a handover authority"
       onSubmit={(event) => {
         event.preventDefault();
-        issue.mutate({
-          intent_id: newIntentId(),
+        if (sending.current || pending || !complete) return;
+        const fields = {
           student_id: studentId,
           recipient_ref: values.recipient.trim(),
-          valid_from: (values.from ? new Date(values.from) : new Date()).toISOString(),
+          valid_from: values.from ? new Date(values.from).toISOString() : '',
           valid_to: new Date(values.to).toISOString(),
           verification_ref: values.verification.trim(),
           reason: values.reason.trim(),
-        });
+        };
+        const content = JSON.stringify(fields);
+        if (intent.current?.content !== content) {
+          intent.current = { content, body: {
+            ...fields, intent_id: newIntentId(), valid_from: fields.valid_from || new Date().toISOString(),
+          } };
+        }
+        send(intent.current.body);
       }}
     >
       <Typography variant="h6" component="h2">Issue an authority</Typography>
@@ -73,7 +89,7 @@ export function IssueHandoverForm({ studentId, onIssued }: { studentId: string; 
         </Alert>
       )}
       {pending ? (
-        <Button variant="contained" disabled={issue.isPending} onClick={() => issue.mutate(pending)} sx={{ minHeight: 48 }}>
+        <Button variant="contained" disabled={issue.isPending} onClick={() => send(pending)} sx={{ minHeight: 48 }}>
           Send the same request again
         </Button>
       ) : (

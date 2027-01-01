@@ -21,8 +21,12 @@ const api = vi.hoisted(() => ({
   supersedeFeeItem: vi.fn(),
 }));
 vi.mock('./fee-item-api', () => api);
+const choices = vi.hoisted(() => ({ listFeeChoices: vi.fn() }));
+vi.mock('./fee-choice-api', () => choices);
 
 import { FeeItemEditor } from './FeeItemEditor';
+import { ChoiceProviders } from '@/tests/support/fee-choice-providers';
+import { choicePages, pick } from '@/tests/support/fee-choices';
 
 const SCHOOL = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
 const YEAR = '7a2b3c4d-5e6f-4a1b-8c9d-0e1f2a3b4c5d';
@@ -42,6 +46,13 @@ const SAVED_WORDING = /saved as version/i;
 beforeEach(() => {
   online.value = true;
   Object.values(api).forEach((fn) => fn.mockReset());
+  choices.listFeeChoices.mockImplementation(
+    choicePages({
+      schools: [[SCHOOL, 'North']],
+      'academic-years': [[YEAR, '2026']],
+      'grade-levels': [[GRADE, 'Grade 4']],
+    }),
+  );
 });
 
 async function chooseDueRule(option: string) {
@@ -56,9 +67,9 @@ async function fillAndSave() {
   await chooseDueRule('Day of the month (1-31)');
   await userEvent.type(screen.getByLabelText(/^Due offset/), '10');
   await userEvent.type(screen.getByLabelText(/^Currency code/), 'KES');
-  await userEvent.type(screen.getByLabelText(/^School \(UUID\)/), SCHOOL);
-  await userEvent.type(screen.getByLabelText(/^Academic year \(UUID\)/), YEAR);
-  await userEvent.type(screen.getByLabelText(/^Grade level \(UUID\)/), GRADE);
+  await pick(/^School/, 'North');
+  await pick(/Academic year/, '2026');
+  await pick(/Grade level/, 'Grade 4');
   await userEvent.click(screen.getByRole('button', { name: 'Save fee item' }));
 }
 
@@ -67,7 +78,7 @@ describe('G5.2 fee item: saved only with a server receipt', () => {
     let answer: (value: typeof saved) => void = () => undefined;
     api.createFeeItem.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     const onSaved = vi.fn();
-    render(<FeeItemEditor item={null} onSaved={onSaved} onCancel={() => undefined} />);
+    render(<FeeItemEditor item={null} onSaved={onSaved} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
     await fillAndSave();
 
     expect(await screen.findByTestId('collection-pending')).toHaveTextContent('Waiting for the server to confirm. Nothing counts as done until it does.');
@@ -86,7 +97,7 @@ describe('G5.2 fee item: saved only with a server receipt', () => {
   ])('leaves %s not confirmed, never saved, and retries the same intent', async (_name, failure) => {
     api.createFeeItem.mockRejectedValueOnce(failure()).mockResolvedValueOnce(saved);
     const onSaved = vi.fn();
-    render(<FeeItemEditor item={null} onSaved={onSaved} onCancel={() => undefined} />);
+    render(<FeeItemEditor item={null} onSaved={onSaved} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
     await fillAndSave();
 
     expect(await screen.findByText('Not confirmed yet')).toBeInTheDocument();
@@ -102,7 +113,7 @@ describe('G5.2 fee item: saved only with a server receipt', () => {
 
   it('says typed input is only on this page; a remount comes back without it', async () => {
     api.createFeeItem.mockRejectedValueOnce(networkDrop());
-    const first = render(<FeeItemEditor item={null} onSaved={vi.fn()} onCancel={() => undefined} />);
+    const first = render(<FeeItemEditor item={null} onSaved={vi.fn()} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
     expect(screen.getByTestId('collection-unsaved-notice')).toHaveTextContent(
       'Not yet confirmed: what you typed here is only on this page. Closing or reloading this tab, or losing this device, loses it.',
     );
@@ -110,7 +121,7 @@ describe('G5.2 fee item: saved only with a server receipt', () => {
     await screen.findByText('Not confirmed yet');
 
     first.unmount(); // the tab reloads
-    render(<FeeItemEditor item={null} onSaved={vi.fn()} onCancel={() => undefined} />);
+    render(<FeeItemEditor item={null} onSaved={vi.fn()} onCancel={() => undefined} />, { wrapper: ChoiceProviders });
     expect(screen.getByLabelText(/^Fee name/)).toHaveValue('');
     expect(screen.queryByText('Not confirmed yet')).toBeNull();
     expect(screen.queryByText(SAVED_WORDING)).toBeNull();

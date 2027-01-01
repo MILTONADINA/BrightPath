@@ -24,6 +24,7 @@ import type { FeeItem } from './fee-item-types';
 import { CollectionCommitNotices, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
+import { FeeItemScopeFields } from './FeeItemScopeFields';
 import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 
@@ -61,17 +62,16 @@ const FIELDS: ReadonlyArray<{
   },
   { key: 'due_offset', label: 'Due offset', scope: false, max: 3 },
   { key: 'currency', label: 'Currency code (3 letters)', scope: true, max: 3 },
-  { key: 'organization_id', label: 'School (UUID)', scope: true, max: 36 },
-  { key: 'academic_year_id', label: 'Academic year (UUID)', scope: true, max: 36 },
-  {
-    key: 'term_id',
-    label: 'Term (UUID, optional)',
-    scope: true,
-    max: 36,
-    help: 'Leave empty for a year-wide fee.',
-  },
-  { key: 'cohort_grade_level_id', label: 'Grade level (UUID)', scope: true, max: 36 },
 ];
+
+/** The record references: picked from lists, fixed once the item exists. */
+const SCOPE_KEYS = [
+  'currency',
+  'organization_id',
+  'academic_year_id',
+  'term_id',
+  'cohort_grade_level_id',
+] as const;
 
 export function FeeItemEditor({
   item,
@@ -92,9 +92,7 @@ export function FeeItemEditor({
     onSavedWithNewerInput,
     (current, saved) => {
       const savedForm = initialFeeItemForm(saved);
-      return FIELDS.filter((field) => field.scope).every(
-        ({ key }) => current[key].trim() === savedForm[key].trim()
-      );
+      return SCOPE_KEYS.every((key) => current[key].trim() === savedForm[key].trim());
     }
   );
   const { form, resource } = editor;
@@ -185,6 +183,7 @@ export function FeeItemEditor({
             }}
           />
         ))}
+        <FeeItemScopeFields form={form} errors={errors} creating={creating} change={change} />
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
         <Button

@@ -1,0 +1,77 @@
+{
+  "brief": "b0101-old-evidence",
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b0101-old-evidence",
+  "base": "origin/feature/ready-j188-20261231 (6560bab599)",
+  "head": "db5b3ef0829e61e9ad8a54c1222f85b6afe281bd",
+  "head_note": "last code commit; the report is committed after it",
+  "items": {
+    "J183 discussion policy": {
+      "FINAL": "no",
+      "done": "draft, second-person publish, withdraw, history, screen /lms/discussion-policy, tests",
+      "missing": "see common_missing; no reader applies the published policy (not in this brief's files)"
+    },
+    "J186 completion evidence": {
+      "FINAL": "no",
+      "done": "same, /lms/completion-records; two-person staff attestation, a learner never decides their own",
+      "missing": "see common_missing; no stored completion criterion, completion override helper not brought"
+    },
+    "J189 media representations": {
+      "FINAL": "no",
+      "done": "same, /lms/media-versions; version key migration; offline readers take the newest version only",
+      "missing": "see common_missing"
+    }
+  },
+  "common_missing": [
+    "FR-009.a append-only history and source custody: *_lms_published_source_custody.sql not brought; the published rows have no new trigger here (supabase/migrations/20261231100000_lms_evidence_drafts.sql guards drafts only)",
+    "no error-contract rows for the LMS_RECORD_* codes (backend/src/lms/evidence/lms-record.family.ts:81)",
+    "whole-way test stubs SupabaseGuard and mounts only LmsEvidenceModule (backend/src/lms/evidence/lms-records.spec-helper.ts, recordsApp): global release admission and idempotency interceptor are not in it; menu entry is proved by portal tests, not in the same run",
+    "portal: no separate test for step-up retry or an undone edit keeping the intent id (apps/portal/src/pages/lms/records/LmsRecords.test.tsx)",
+    "migrations not applied to a real Postgres; SQL checked by the two static scripts only"
+  ],
+  "provisional": [
+    "Old lane services and specs not ported: their admission port defaulted to refuse; the three families are rebuilt on the J188 pattern",
+    "Completion is two-person staff attestation (source staff_attested), because no stored criterion exists",
+    "Media: download never permitted; codec and container from closed lists; alternative is a course material; bytes and profile come from a passed measurement",
+    "Withdraw is a second signed version (discussion: null values; media: not compatible)",
+    "Six new capabilities; publish/record need a second factor, draft does not",
+    "All operations on no release list, not in enabled-screens; each family cites its own pending id (ledger BM-242)",
+    "Record rows are school operations without deny_only (that flag is for unlisted platform operator rows and G5.5 refuses it otherwise)",
+    "components/governed does not exist at this base; screens follow the record-screens form; some strings are inline in the components, the rest in recordsConfig.ts"
+  ],
+  "hand_written_lines": "53 files, +3175 -5 against base, excluding openapi, operation catalogue, generated projections, census inventories and pins (includes tests)",
+  "tests": {
+    "jest src/lms/evidence + common/validation/G3.6": "Tests: 1 failed, 83 passed, 84 total (the failure is base's)",
+    "jest src/release-catalogue src/lms/evidence src/common/tenancy src/common/separation": "Tests: 5 failed, 1256 passed, 1261 total (all 5 also red at base)",
+    "jest src/common/guards src/release-catalogue (before removing 11 names from the US-39.3 list)": "2 failed, 746 passed; after: US-39.3 passes, G5.5 red is base's",
+    "jest src/common/validation src/common/errors src/auth/role-grants src/release-catalogue src/lms (before the DTO fix)": "11 failed, 6066 passed; all base's except the 13 fields then listed under G3.6, now fixed",
+    "jest -c jest.repo-contract.config.js src/release-catalogue": "Tests: 176 passed",
+    "jest production-mode-admission-census --ci": "Tests: 3 passed",
+    "vitest src/pages/lms/records": "Tests 4 passed",
+    "vitest src/pages/lms, components/navigation, capability-ids": "317 passed, 2 failed (both also fail at base)",
+    "tsc backend tsconfig.build.json and tsconfig.json; portal typecheck": "0 errors",
+    "eslint on changed backend and portal files": "clean",
+    "code-quality-subgates unbounded-queries, god-files": "PASS",
+    "check-domain-persistence-contract, check-migration-rls": "red on other tables; no lms_ line",
+    "census-pins --check": "PASS compiledBindings=3463 typedCatalogueBindings=432 cataloguedTenantRoutes=241",
+    "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found, exit 0"
+  },
+  "reds_by_name": [
+    "G1.6 separation-of-duty census: classifies every catalogue entry exactly once (lms.measurement.*)",
+    "G3.3 every catalogue entry has a row",
+    "G3.3 analytics.participation_definition.publish",
+    "G3.3 students.picker.list",
+    "wave a2 analytics.participation_definition.publish admits a holder",
+    "G3.6 TenancyLifecycleCreateOfferDto.entitlements",
+    "G5.5 typed catalogue bindings defer (red on the two lms.measurement rows only; a throwaway run that collects every mismatch shows all other typed rows defer)",
+    "OWNER-GRANT-001 DenyAll rebinding (3 tests) and gate [37] @Roles rank map",
+    "INV-AUTHZ-355 profile writers closed list",
+    "FR-001, FR-002, FR-003, FR-004, FR-006 validation ratchets (lists identical to base)",
+    "portal-capability-id-census: every ask is read",
+    "FR-010.prototypeModulesAbsent: ships exactly the reviewed list A bindings"
+  ],
+  "not_run": [
+    "Dart client regeneration (later step by rule)",
+    "full backend or portal suite"
+  ]
+}

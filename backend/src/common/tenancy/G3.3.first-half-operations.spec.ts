@@ -193,6 +193,7 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
+import { proveLmsRecord } from './G3.3.lms-record-rows.spec-helper';
 
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
 
@@ -209,6 +210,7 @@ const PROVERS = {
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   RECORD_CHOICES: proveRecordChoices,
+  LMS_RECORD: proveLmsRecord,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
@@ -543,6 +545,21 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   NAMED_SAFETY_READ: ['conduct.safety_assignment.list'],
   // Feature 62 SR-011, feature 03 FR-020: a drafting grant or nomination.
   RECORD_CHOICES: ['school.record_choices.read'],
+  // J183 J186 J189. Review: merge-receipts/verifier-b0101-old-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  LMS_RECORD: [
+    'lms.discussion.policy.list',
+    'lms.discussion.policy.draft',
+    'lms.discussion.policy.publish',
+    'lms.completion.evidence.list',
+    'lms.completion.evidence.choices',
+    'lms.completion.evidence.draft',
+    'lms.completion.evidence.record',
+    'lms.media.representation.list',
+    'lms.media.representation.choices',
+    'lms.media.representation.draft',
+    'lms.media.representation.record',
+  ],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',
     'staffing.department_membership.version.publish',

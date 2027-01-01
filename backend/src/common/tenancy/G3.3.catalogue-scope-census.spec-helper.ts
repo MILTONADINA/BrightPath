@@ -1,5 +1,6 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { LmsRecordGuard } from '../../lms/evidence/lms-record-authority.service';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -117,7 +118,11 @@ type Decider =
   | 'AdmissionsNamedApproverHandler'
   // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
   // J108), the current tenant owner of the session's tenant after step-up.
-  | 'OwnerContractAuthorityResolver';
+  | 'OwnerContractAuthorityResolver'
+  // J183 J186 J189: the stored school grant at the acting school.
+  // Review: merge-receipts/verifier-b0101-old-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsRecordGuard';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -176,6 +181,7 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(LmsRecordGuard)) return 'LmsRecordGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&

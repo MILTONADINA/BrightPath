@@ -77,7 +77,10 @@ export const LMS_RECORD_ENTRIES: readonly CatalogueEntry[] = FAMILIES.flatMap(
           recovery_path: write ? 'retry the same intent' : 'repeat the read',
           purpose,
           resource_scope: 'the acting school of the signed-in person',
-          duty_separation: 'the drafter never publishes',
+          duty_separation:
+            id === family.publish
+              ? 'the drafter never publishes'
+              : 'no second actor: nothing is published',
           projection: write ? 'append receipt only' : 'one bounded page',
           effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
           semantic_digest: `sem.v1:${id}`,

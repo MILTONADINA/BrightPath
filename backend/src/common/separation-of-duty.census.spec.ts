@@ -165,6 +165,20 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J183 J186 J189. Review: merge-receipts/verifier-b0101-old-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'lms.discussion.policy.publish',
+    proofs: ['src/lms/evidence/lms-records.http.spec.ts'],
+  },
+  {
+    id: 'lms.completion.evidence.record',
+    proofs: ['src/lms/evidence/lms-records.http.spec.ts'],
+  },
+  {
+    id: 'lms.media.representation.record',
+    proofs: ['src/lms/evidence/lms-records.http.spec.ts'],
+  },
   {
     id: 'publication.policy.sign',
     proofs: [
@@ -496,6 +510,16 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // J183 J186 J189. Review: merge-receipts/verifier-b0101-old-evidence.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.discussion.policy.list',
+  'lms.discussion.policy.draft',
+  'lms.completion.evidence.list',
+  'lms.completion.evidence.choices',
+  'lms.completion.evidence.draft',
+  'lms.media.representation.list',
+  'lms.media.representation.choices',
+  'lms.media.representation.draft',
   // Feature 36 FR-018b reads.
   'saas.cancellation_terms.organizations',
   'saas.cancellation_terms.list',

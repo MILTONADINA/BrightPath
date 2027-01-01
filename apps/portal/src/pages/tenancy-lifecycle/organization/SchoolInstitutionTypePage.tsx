@@ -15,7 +15,6 @@ import HelpOutline from '@mui/icons-material/HelpOutline';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { isBffSessionMode } from '@/lib/web-session/session-mode';
-import { INSTITUTION_TYPE_LABELS } from '@/pages/organization/institutions/institutionsApi';
 import { DENIED_COPY, OFFLINE_COPY, isDenied, refusalCode } from '../lifecycle-screen-shared';
 import OwnerStepUpGate from './OwnerStepUpGate';
 import { useOnline } from './organization-screen-shared';
@@ -42,7 +41,10 @@ function SchoolTypes() {
     getNextPageParam: (last) => last.meta.nextCursor ?? undefined,
     retry: false,
   });
-  const rows = schools.data?.pages.flatMap((page) => page.data) ?? [];
+  const pages = schools.data?.pages ?? [];
+  const rows = pages.flatMap((page) => page.data);
+  const choices = pages[pages.length - 1]?.institution_types ?? [];
+  const names = new Map(choices.map(({ code, name }) => [code, name]));
 
   const retry = async () => {
     // FR-009e: a lapsed step-up is answered as not granted; ask again.
@@ -96,7 +98,7 @@ function SchoolTypes() {
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                   {school.institution_type ? <CheckCircleOutline fontSize="small" /> : <HelpOutline fontSize="small" />}
                   <Typography variant="body2">
-                    {school.institution_type ? INSTITUTION_TYPE_LABELS[school.institution_type] : 'Not classified'}
+                    {school.institution_type ? names.get(school.institution_type) ?? school.institution_type : 'Not classified'}
                   </Typography>
                 </Stack>
               </Box>
@@ -124,10 +126,11 @@ function SchoolTypes() {
         <SchoolInstitutionTypeDialog
           key={picking.organization_id}
           school={picking}
+          choices={choices}
           online={online}
           onClose={() => setPicking(null)}
-          onPicked={(type) => {
-            setNotice(`${picking.name} is now set to ${INSTITUTION_TYPE_LABELS[type]}.`);
+          onPicked={(name) => {
+            setNotice(`${picking.name} is now set to ${name}.`);
             setPicking(null);
             void schools.refetch();
           }}

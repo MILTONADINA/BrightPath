@@ -32,7 +32,9 @@ vi.mock('@/components/RBACRoute', () => ({
 import { ownerRoutes } from '@/routes/owner.routes';
 
 const page = (data: unknown[], nextCursor: string | null = null) => ({
-  data: { success: true, data: { data, meta: { nextCursor, complete: nextCursor === null }, pagination: 'LIVE_KEYSET' } },
+  data: { success: true, data: { data, institution_types: [
+    { code: 'PRIMARY', name: 'Primary' }, { code: 'COLLEGE', name: 'College' },
+  ], meta: { nextCursor, complete: nextCursor === null }, pagination: 'LIVE_KEYSET' } },
 });
 const httpError = (status: number, code: string) =>
   Object.assign(new Error('http'), { response: { status, data: { code } } });
@@ -74,6 +76,31 @@ async function choose(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('SV-AC10 the owner picks the institution type', () => {
+  it('offers retry instead of local options when the taxonomy is empty', async () => {
+    const response = page(SCHOOLS);
+    response.data.data.institution_types = [];
+    mockGet.mockResolvedValue(response);
+    await open();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Choose type for Hill School' })).not.toBeInTheDocument();
+  });
+
+  it('offers only the returned codes and confirms the server name', async () => {
+    const response = page(SCHOOLS);
+    response.data.data.institution_types = [{ code: 'PRIMARY', name: 'Primary school' }];
+    mockGet.mockResolvedValue(response);
+    const user = userEvent.setup();
+    await open();
+    await user.click(await screen.findByRole('button', { name: 'Choose type for Hill School' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Institution type' }));
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.click(screen.getByRole('option', { name: 'Primary school' }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), 'Registered');
+    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(dialog).toHaveTextContent('Set Hill School to Primary school');
+  });
+
   it('chooses, confirms and sends the pick for the listed school', async () => {
     const user = userEvent.setup();
     mockPost.mockResolvedValue({ data: { success: true, data: { organization_id: SCHOOL, institution_type: 'PRIMARY', version_no: 1 } } });

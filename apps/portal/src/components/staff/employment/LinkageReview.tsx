@@ -18,6 +18,7 @@ import {
   EMPLOYMENT_LINKAGE_SCOPES,
   recordEmploymentLinkage,
   type EmploymentLinkageKind,
+  type EmploymentListedLinkKind,
   type EmploymentLinkageScope,
   type HrDuplicateSignal,
   type HrLinkageListItem,
@@ -64,9 +65,10 @@ const MATCH_LABELS: Record<HrMatchClass, string> = {
   national_id: 'national identification number',
 };
 
-const KIND_LABELS: Record<EmploymentLinkageKind, string> = {
+const KIND_LABELS: Record<EmploymentListedLinkKind, string> = {
   person_account: 'Person to application account',
   person_employment: 'Person to employment',
+  same_person: 'Two staff records of one person',
   employment_payee: 'Employment to payee',
 };
 
@@ -112,7 +114,7 @@ function sourceState<T>(source: ReviewSource<T>, what: string, offlineText: stri
 
 function describeSignal(s: HrDuplicateSignal): string {
   const parts = s.matching_classes.map((c) => MATCH_LABELS[c] ?? c).join(', ');
-  return `Staff records ${s.left_staff_id} and ${s.right_staff_id} have the same ${parts}.`;
+  return `Staff records of ${s.left_name ?? 'one person'} and ${s.right_name ?? 'another'} have the same ${parts}.`;
 }
 
 export function LinkageReview(props: LinkageReviewProps) {
@@ -177,7 +179,7 @@ export function LinkageReview(props: LinkageReviewProps) {
               {signals.data.map((s) => (
                 <Typography component="li" variant="body2" key={`${s.left_staff_id}:${s.right_staff_id}`} sx={wrapTextSx}>
                   <strong>Pending review.</strong> {describeSignal(s)} Nothing has been linked or merged. If they are
-                  the same person, record a link below with its own proof and a second person to verify it.
+                  the same person, record a link with its own proof; a second person confirms it.
                 </Typography>
               ))}
             </Box>
@@ -224,7 +226,8 @@ export function LinkageReview(props: LinkageReviewProps) {
               <Box component="ul" aria-label="Verified links" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1 }}>
                 {all.map((v) => (
                   <Alert component="li" key={v.id} severity="success" sx={wrapTextSx}>
-                    Verified link: {KIND_LABELS[v.kind] ?? v.kind} ({v.left_ref} to {v.right_ref}).
+                    Verified link: {KIND_LABELS[v.kind] ?? v.kind}
+                    {v.left_name && v.right_name ? ` (${v.left_name} and ${v.right_name})` : ''}.
                   </Alert>
                 ))}
               </Box>

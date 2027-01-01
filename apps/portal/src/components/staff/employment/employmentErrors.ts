@@ -39,6 +39,8 @@ const CODE_KINDS: Record<string, EmploymentErrorKind> = {
   'AUTH.ROLE.INSUFFICIENT': 'denied',
   'AUTH.MFA.REQUIRED': 'stepUp',
   'AUTH.REAUTH.REQUIRED': 'stepUp',
+  'AUTH.ELEVATION.REQUIRED': 'stepUp',
+  'SECURITY.STEP_UP.REQUIRED': 'stepUp',
   'EMPLOYMENT.NOT_FOUND': 'notFound',
   'EMPLOYMENT.VERSION.OVERLAP': 'overlap',
   'EMPLOYMENT.VERSION.CONFLICT': 'versionConflict',

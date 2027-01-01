@@ -12,9 +12,9 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { DashboardLayout } from '@/components/DashboardLayout';
-import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { EmploymentTabsContainer } from '@/components/staff/employment/EmploymentTabsContainer';
 import { classifyEmploymentError } from '@/components/staff/employment/employmentErrors';
+import { useEmploymentGrants } from '@/components/staff/employment/useEmploymentGrants';
 import {
   EmploymentDenied,
   EmploymentDisabled,
@@ -23,7 +23,6 @@ import {
   EmploymentLoading,
 } from '@/components/staff/employment/EmploymentStatePanels';
 import { listEmploymentChoices, type HrEmploymentChoice } from '@/lib/api/hr-employment-choices';
-import { STAFF_DATA_PARTITIONS } from '@/lib/api/hr-employments';
 
 function recordOf(choice: HrEmploymentChoice) {
   const e = choice.employment;
@@ -42,7 +41,7 @@ function recordOf(choice: HrEmploymentChoice) {
 }
 
 export default function EmploymentRecordsPage() {
-  const projection = useCapabilityProjection();
+  const grants = useEmploymentGrants();
   const [staffId, setStaffId] = useState('');
   const choices = useInfiniteQuery({
     queryKey: ['hr-employment-choices'],
@@ -54,20 +53,6 @@ export default function EmploymentRecordsPage() {
   });
   const people = choices.data?.pages.flatMap((page) => page.data) ?? [];
   const person = people.find((p) => p.staff_id === staffId);
-  const admitted = projection.status === 'ready' ? projection.admitted : new Set<string>();
-  // One literal per partition: the capability-id census reads every ask.
-  const partitionAsks: Record<(typeof STAFF_DATA_PARTITIONS)[number], boolean> = {
-    contact: admitted.has('hr.partition.contact.read'),
-    identity: admitted.has('hr.partition.identity.read'),
-    safeguarding: admitted.has('hr.partition.safeguarding.read'),
-    qualifications: admitted.has('hr.partition.qualifications.read'),
-    health: admitted.has('hr.partition.health.read'),
-    conduct: admitted.has('hr.partition.conduct.read'),
-    performance: admitted.has('hr.partition.performance.read'),
-    compensation: admitted.has('hr.partition.compensation.read'),
-    bank_tax: admitted.has('hr.partition.bank_tax.read'),
-  };
-  const held = STAFF_DATA_PARTITIONS.filter((partition) => partitionAsks[partition]);
   const error = choices.isError ? classifyEmploymentError(choices.error) : null;
 
   return (
@@ -108,7 +93,9 @@ export default function EmploymentRecordsPage() {
                 organizationId={person.organization_id}
                 personName={person.display_name}
                 schoolName={person.school_name}
-                heldPartitions={held}
+                heldPartitions={grants.readable}
+                writablePartitions={grants.writable}
+                canLink={grants.canLink}
                 initialRecord={recordOf(person)}
                 onChanged={() => void choices.refetch()}
               />

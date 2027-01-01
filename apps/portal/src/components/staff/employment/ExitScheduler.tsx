@@ -20,6 +20,7 @@ import { classifyEmploymentError, type EmploymentError } from './employmentError
 import { EmploymentErrorAlert } from './EmploymentStatePanels';
 import { wrapTextSx } from './EmploymentStatePanels.helpers';
 import { useDraftIntent } from './useDraftIntent';
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { localInputToOffsetInstant, validateReason, type FieldErrors } from './employmentForm';
 
 export interface ExitSchedulerProps {
@@ -27,6 +28,8 @@ export interface ExitSchedulerProps {
   exit: HrExitRecord | null;
   online: boolean;
   onChange: (exit: HrExitRecord) => void;
+  /** The employment version on screen; an exit is scheduled against it. */
+  expectedVersion?: number;
 }
 
 const STATE_TEXT: Record<HrExitRecord['state'], string> = {
@@ -51,7 +54,7 @@ function FencePreview({ instant }: { instant: string | null }) {
   );
 }
 
-export function ExitScheduler({ employmentId, exit, online, onChange }: ExitSchedulerProps) {
+export function ExitScheduler({ employmentId, exit, online, onChange, expectedVersion = 1 }: ExitSchedulerProps) {
   const [when, setWhen] = useState('');
   const [reason, setReason] = useState('');
   const [cancelReason, setCancelReason] = useState('');
@@ -82,8 +85,9 @@ export function ExitScheduler({ employmentId, exit, online, onChange }: ExitSche
     else if (new Date(instant).getTime() < Date.now()) errors.effective_at = 'The exit instant must be now or later.';
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0 || !online || !instant) return;
-    const body = { effective_at: instant, reason: reason.trim() };
-    await run(() => scheduleEmploymentExit(employmentId, scheduleIntent.intentFor({ employmentId, body }), body));
+    const body = { effective_at: instant, reason: reason.trim(), expected_version: expectedVersion };
+    const id = scheduleIntent.intentFor({ employmentId, body });
+    await run(() => withStepUp('ROLE_GRANT', () => scheduleEmploymentExit(employmentId, id, body)));
   };
 
   const cancel = async (event: FormEvent) => {
@@ -92,7 +96,8 @@ export function ExitScheduler({ employmentId, exit, online, onChange }: ExitSche
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0 || !online) return;
     const text = cancelReason.trim();
-    await run(() => cancelEmploymentExit(employmentId, cancelIntent.intentFor({ employmentId, text }), text));
+    const id = cancelIntent.intentFor({ employmentId, text });
+    await run(() => withStepUp('ROLE_GRANT', () => cancelEmploymentExit(employmentId, id, text)));
   };
 
   return (
@@ -110,6 +115,7 @@ export function ExitScheduler({ employmentId, exit, online, onChange }: ExitSche
       {scheduled && exit ? (
         <Box component="form" noValidate onSubmit={(e) => void cancel(e)} aria-label="Cancel scheduled exit" sx={{ display: 'grid', gap: 2 }}>
           <FencePreview instant={exit.effective_at} />
+          <Typography variant="body2">Someone other than the person who scheduled this exit must cancel it.</Typography>
           <TextField label="Reason for cancelling" required value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)} error={!!fieldErrors.cancel_reason}
             helperText={fieldErrors.cancel_reason} slotProps={{ htmlInput: { maxLength: 500 } }} />

@@ -289,6 +289,23 @@ describe('supervision, examiner and result acts (feature 77 FR-039)', () => {
     });
   });
 
+  it.each<[string, Write, string]>([
+    ['supervisor', WRITES[0], SUPERVISOR],
+    ['examiner', WRITES[1], EXAMINER],
+  ])(
+    'never lets a person make themselves %s',
+    async (_role, write, staffId) => {
+      const at = empty();
+      await name(at, PERSON, write.family);
+      for (const row of at.research.staff.rows)
+        if (row.id === staffId) row.user_id = PERSON;
+      await callOver(at, PERSON, async (call) => {
+        expect((await call.post(write.path, write.body())).status).toBe(409);
+      });
+      expect(write.rows(at)).toHaveLength(0);
+    },
+  );
+
   it('never lets a supervisor of the project issue its result', async () => {
     const at = empty();
     await name(at, OTHER, FAMILIES[2]);

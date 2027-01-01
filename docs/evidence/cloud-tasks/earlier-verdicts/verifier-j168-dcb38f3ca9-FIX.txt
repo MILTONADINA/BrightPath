@@ -1,0 +1,335 @@
+VERDICT: FIX
+
+1 new HIGH blocks J168. Both previous HIGH findings are closed, but the repair allows a second draft with an already acknowledged intent. The portal also cannot extend a published version containing a retired duty.
+
+J168 — FINAL NO. Checkout clean.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ168 — FINAL NO. AC1 and AC2 passed the targeted checks. AC3 fails: an equivalent draft's second intent is acknowledged without being durably bound, and a retired-duty validation refusal leaves its request key indeterminate. AC4 fails for schools whose latest publication contains a retired duty. AC5: both earlier HIGH findings and the earlier picker and conflict-helper findings are closed in their original scenarios. The new intent-binding regression weakens an existing refusal. AC6: four named red tests reproduce against origin/dev and are not attributed to this repair. Independent read-only verification at dcb38f3ca92fd4c01f53911e62b284fcdd295773; no release admission. HTTP probes used real Nest routes, authorization guards, purpose checks, validation, idempotency and migrated PGlite duty-rule SQL, with authentication and grant, proof and cache store doubles. No Docker, hosted service, database server or full-suite verification.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Reviewed the requested detached candidate.",
+      "evidence_command": "git rev-parse HEAD origin/dev",
+      "evidence_log_line": "dcb38f3ca92fd4c01f53911e62b284fcdd295773"
+    },
+    {
+      "kind": "fact",
+      "claim": "The comparison base is origin/dev at 487a994598.",
+      "evidence_command": "git rev-parse HEAD origin/dev",
+      "evidence_log_line": "487a9945984df6a7a52b5b3b8aa426e5036eac67"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH — NEW, AC3/Q2/Q3, FR-016. backend/src/auth/duty-conflicts/duty-rules.service.ts:80-86 and duty-rules-school.repository.ts:50-62. Submit draft A, then equivalent content under intent B. B returns A without recording B. Changing B's pairs subsequently inserts a second draft when the optional HTTP header is absent. An original-content retry of B now returns 409. Persist a scoped append-only intent-to-draft binding for every acknowledged equivalent intent under the school lock, and check it before digest fallback. Add the changed-B and original-B retry regression cases.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_ALIAS\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - dcb38f3ca9 J168-alias",
+      "evidence_log_line": "dcb38f3ca9 HTTP body-only: A=201, B equivalent=201/replayed:true, persisted B before change=0, B different pairs=201/inserted, B retry initial pairs=409, new rows on changed B=1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH regression comparison: the earlier implementation refused changed content under B and still replayed B's original content. The repair removed that durable refusal for equivalent intents.",
+      "evidence_command": "printf '%s\\n' \"$J168_PRIOR\" \"$J168_PROBE\" \"$J168_ALIAS\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - 27039ea1cb J168-alias",
+      "evidence_log_line": "27039ea1cb HTTP body-only: A=201, B equivalent=201/replayed:false, persisted B before change=1, B different pairs=409/IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST, B retry initial pairs=201, new rows on changed B=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "The HIGH also reproduces when A and B were initially submitted with the normal Idempotency-Key header. The cache refuses changed content with that header, but the durable intent does not. The two replay paths subsequently disagree. backend/src/common/interceptors/idempotency.interceptor.ts:156-165.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_EDGE\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - dcb38f3ca9 J168-AC3-check",
+      "evidence_log_line": "dcb38f3ca9 AC3 FR-016 alias B with header: original=201 equivalent=201 sameDraftAsA=true unchanged=201 changedWithHeader=409 changedBodyOnly=201 newDrafts=1 originalBRetryBodyOnly=409 originalBRetryWithHeader=201 cachedStillA=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM — NEW, AC4/Q2. apps/portal/src/pages/duty-rules/DutyRulesPage.tsx:76-79 copies every pair from the latest publication, including historical duties that backend/src/auth/duty-conflicts/dto/duty-rules.dto.ts:22-33 now rejects. A mounted page with a published historical pair could not save two selected current duties. Build the replacement from current pairs only, explicitly showing excluded historical pairs for review while preserving history. Test drafting from such a publication.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_HISTORY\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-history-UI",
+      "evidence_log_line": "Q2 mounted DutyRulesPage GET version=1 retiredSelectable=false selectedCurrent=true retiredResubmitted=true sameIntent=true responses=400/VALIDATION.FIELD_INVALID,409/IDEMPOTENCY_OUTCOME_INDETERMINATE newDrafts=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM — NEW refusal path, AC3/Q2. backend/src/auth/duty-conflicts/dto/duty-rules.dto.ts:27-32, duty-write.helper.ts:22-27 and backend/src/common/interceptors/idempotency.interceptor.ts:353-381. DTO validation occurs after reservation but before the tracked transaction. The retired-duty refusal leaves an indeterminate key despite zero write transactions. Validate these fields before reservation or mark only proven pre-handler validation failures as no-effect; preserve ambiguous-outcome protection.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_EDGE\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - dcb38f3ca9 J168-AC3-check",
+      "evidence_log_line": "dcb38f3ca9 AC3 historical plus current: submit=400 repeat=409/IDEMPOTENCY_OUTCOME_INDETERMINATE correctedSameKey=409 writeTransactions=0 currentOnlyFreshKey=201"
+    },
+    {
+      "kind": "finding",
+      "claim": "LOW — AC4/Q2. backend/src/auth/duty-conflicts/duty-rules.service.ts:85-86 and apps/portal/src/pages/duty-rules/DutyRulesPage.tsx:83-91. Equivalent content can return an older draft after another draft superseded it. The portal discards the response and displays Saved. Preserve one-draft-per-digest behavior, but identify a superseded replay and tell the drafter to review the newest draft rather than implying a new actionable draft.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_SEND\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-portal-HTTP-replay",
+      "evidence_log_line": "Q2 HTTP fresh intent same author and digest after newer draft: replay=201/true newest=false approval=409/NEWER_DRAFT"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/AC2/Q1 — Earlier HIGH 1 CLOSED for approval. duty-rules-standing.guard.ts:36-47 and duty-rule-named-approver.authority.ts:54-67. Password-only Bearer, expired or mismatched proof, lost factor or nomination under lock, the drafter's second session and revoked replay were refused. The restored same intent inserted one approval.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "Q1 H1 HTTP approvals drafterSecondSession=403/OWN_DRAFT passwordOnlyAAL1=403 expiredFactor=403 otherSessionProof=403 stalePassword=403 precheckTx=0 factorLostAtLock=403 nominationLostAtLock=403 pendingAfterRefusal=0 retrySameIntent=201 replay=201/true passwordOnlyReplay=403 revokedReplay=403 rows=1 user_roles=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1/AC2/Q1 — Earlier HIGH 1 CLOSED for publication, including authorization before replay and under the transaction lock.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "Q1 H1 HTTP publications drafterSecondSession=403/OWN_DRAFT passwordOnlyAAL1=403 expiredFactor=403 otherSessionProof=403 stalePassword=403 precheckTx=0 factorLostAtLock=403 nominationLostAtLock=403 pendingAfterRefusal=0 retrySameIntent=201 replay=201/true passwordOnlyReplay=403 revokedReplay=403 rows=1 user_roles=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3/Q1 — Earlier HIGH 2 CLOSED in its original scenario. apps/portal/src/pages/duty-rules/duty-api.ts:25-45. The actual portal transport, with the first reply deliberately lost after the server responded, sent the same canonical request for reversed, reordered and duplicated pairs. A remount with another intent also returned the same draft.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_SEND\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-portal-HTTP-replay",
+      "evidence_log_line": "Q1 H2 sendDuty -> HTTP PGlite lost reply, reverse+duplicate, remount: status=201,201,201 sameFirstTwoRequests=true keys=2 replayed=false,true,true draftIds=1 rows=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3/Q2 — Racing equivalent school drafts across two keys left one effect in the in-process SQL probe.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_SEND\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-portal-HTTP-replay",
+      "evidence_log_line": "Q2 HTTP equivalent race across two keys: status=201,201 replay=false,true distinctIds=1 newRows=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1 — Earlier MEDIUM CLOSED for selectable choices and direct submissions. duty-choices.helper.ts:9-11 and dto/duty-rules.dto.ts:22-33. All current choices are named, historical labels are separate and retired IDs are refused on either side. Extending a historical publication remains the separate MEDIUM above.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "Q1 M1 HTTP selectable=417/417 exact=true named=417 retiredSelectable=0 historicalNamed=16/16 retiredLeftOrRight400=32/32 drafts=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q1/Q3 — Earlier LOW CLOSED. duty-grant-check.helper.ts:24-61,94-113. The independent holdings matrix reproduced the old helper disagreement. The shared implementation matched the former combined refusals and both reinstatement paths throughout.",
+      "evidence_command": "printf '%s\\n' \"$J168_PARITY\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - J168-parity",
+      "evidence_log_line": "Q1 LOW FR-019 scoped holdings: cases=768 oldHelperDisagreements=16 HEADvsOldCombinedDifferences=0 priorRefusalsLost=0 issueVsBothReinstatementsDifferences=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1 — Admitting cases: real route, access_grants only: yes. School GET and POST refused no grant, a label alone, another school, another tenant and support. Support caused no guard grant read. Missing or expired step-up and missing factor were refused.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "AC1 GET/POST noGrant=403/403 labelOnly=403/403 sibling=403/403 foreignTenant=403/403 support=403/403 supportGrantReads=0 POST missing=403 expired=403 missingFactor=403 GET grantOnly=200 user_roles=0 rows=0 reservations=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3 — Authority and elevation loss under the school lock released the reservation. The same intent subsequently succeeded once, and loss of grant prevented replay. This does not cure DTO validation or alias binding.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "AC3 BFF same draft: lostGrantAtLock=403 lostElevationAtLock=403 reservationsAfterRefusal=0 race=201,201 replay=201/true revokedReplay=403 rows=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1 — School guard order: SupabaseGuard establishes the session; GET checks standing in the service. The three writes check drafting grant or named approver standing, then recent reauthentication and the SCHOOL_DUTY purpose for the web session.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "SchoolDutyRulesController list:SupabaseGuard:none draft:SupabaseGuard>SchoolDutyRuleStandingGuard>RecentReauthGuard:SCHOOL_DUTY approve:SupabaseGuard>SchoolDutyRuleStandingGuard>RecentReauthGuard:SCHOOL_DUTY publish:SupabaseGuard>SchoolDutyRuleStandingGuard>RecentReauthGuard:SCHOOL_DUTY"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1 — Platform routes check the authenticated principal and live platform operator grant, with recent reauthentication and PLATFORM_ROLE_GRANT elevation on writes.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "PlatformDutyRulesController list:SupabaseGuard>PlatformOperatorGrantGuard:none draft:SupabaseGuard>PlatformOperatorGrantGuard>RecentReauthGuard:PLATFORM_ROLE_GRANT approve:SupabaseGuard>PlatformOperatorGrantGuard>RecentReauthGuard:PLATFORM_ROLE_GRANT publish:SupabaseGuard>PlatformOperatorGrantGuard>RecentReauthGuard:PLATFORM_ROLE_GRANT"
+    },
+    {
+      "kind": "fact",
+      "claim": "Probe boundary: real HTTP authorization and duty-rule persistence on the migration schema; authentication and grant/proof/cache persistence are test doubles.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_CHECK\" | NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only - J168-school-admission",
+      "evidence_log_line": "J168 HTTP migrated PGlite failures=0 testDouble=authentication+grant/proof/cache stores real=NestRoute+standing+reauth+purpose+idempotency+validation+SQL"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2 — School SQL statements bind tenant and school, including the equivalent-draft lookup at duty-rules-school.repository.ts:55-62.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-rules.repository.spec.ts",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2 — Migration-schema contract verified scoped rule reads, append-only records, self-approval and cross-scope refusals, advisory lock and direct-client denial.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" -c jest.repo-contract.config.js --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-rules.pglite.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2 — Held-duty reads stayed within the applicable tenant, person and school.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-held.scope.spec.ts",
+      "evidence_log_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4/Q5 — The product capability route exposed the menu list and drafting operation to grant-only staff drafters, the list alone to nominees, and neither operation to unsupported contexts.",
+      "evidence_command": "printf '%s\\n' \"$J168_PROBE\" \"$J168_MENU\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - J168-capabilities-menu",
+      "evidence_log_line": "AC4 GET /me/capabilities?surface=portal (list/draft) user_roles=0 none=false/false staffOnly=false/false staff+draft=true/true support=false/false sibling=false/false lostGrant=false/false staff+nomination=true/false"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4 — Bound-screen navigation tests passed. The missing completion criteria are durable intent binding, historical-version drafting and pre-write validation recovery, not menu registration.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "evidence_log_line": "      Tests  127 passed (127)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4 — The mounted page specs passed named selection without typed duty identifiers, double press, step-up retry, historical display and school switching.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/pages/duty-rules/DutyRulesPage.test.tsx",
+      "evidence_log_line": "      Tests  4 passed (4)"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC5/Q2 — The repair before the dev merge is e914a264e5, directly following the previously reviewed head.",
+      "evidence_command": "git log --first-parent --format='%h %p %s' 27039ea1cb..HEAD",
+      "evidence_log_line": "e914a264e5 27039ea1cb J168: refuse password-only school decisions and replay equivalent drafts once"
+    },
+    {
+      "kind": "fact",
+      "claim": "The repair-only comparison excludes the subsequent dev merge and generated changes.",
+      "evidence_command": "git diff --shortstat 27039ea1cb..e914a264e5",
+      "evidence_log_line": " 28 files changed, 388 insertions(+), 145 deletions(-)"
+    },
+    {
+      "kind": "fact",
+      "claim": "The subsequent integration did not change the inspected duty-rule and grant-call paths.",
+      "evidence_command": "git diff --quiet e914a264e5..HEAD -- backend/src/auth/duty-conflicts apps/portal/src/pages/duty-rules backend/src/auth/principal-grant-issue.helper.ts backend/src/auth/principal-grant-transitions.service-duty.helper.ts backend/src/auth/role-grants/role-grant-issue.helper.ts && printf 'No post-repair changes to duty rules, grant issue or reinstatement\\n'",
+      "evidence_log_line": "No post-repair changes to duty rules, grant issue or reinstatement"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q3 — No test declaration was removed or focused. The two rewritten stale assertions remain; duty-rules.service.spec.ts:277-279,325-327 now uses distinct content so the intended stale and concurrent-write branches are exercised. The weakened refusal is the new equivalent-intent scenario, not a deleted test.",
+      "evidence_command": "git diff --unified=0 27039ea1cb..e914a264e5 -- '*spec.ts' '*test.ts' '*test.tsx' | python3 -B -c 'import sys,re;d=sys.stdin.read().splitlines();print(\"Tests: removed=%d added=%d STALE-expectations-before/after=%d/%d\" % tuple(sum(bool(re.match(p,s)) for s in d) for p in (r\"^-\\s*(it|test|describe)[.(]\",r\"^\\+\\s*(it|test|describe)[.(]\",r\"^-.*rejects.toMatchObject\\(STALE\\)\",r\"^\\+.*rejects.toMatchObject\\(STALE\\)\")))'",
+      "evidence_log_line": "Tests: removed=0 added=6 STALE-expectations-before/after=2/2"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q3 — Pending registration, duty census and guard decider: no J168 additions to approve or reject. No migration change against dev.",
+      "evidence_command": "git diff --quiet origin/dev..HEAD -- '*pending*registration*' '*guard*decider*' backend/src/common/separation-of-duty.census.spec.ts backend/src/common/guards backend/src/release-catalogue supabase/migrations && printf 'No J168 delta vs origin/dev: pending registration, guard decider, duty census, common guards, release catalogue, migrations\\n'",
+      "evidence_log_line": "No J168 delta vs origin/dev: pending registration, guard decider, duty census, common guards, release catalogue, migrations"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q3 — The existing G3.3 STEP_UP additions at backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:812-814 are safe: platform draft, approve and publish are the three platform writes declaring RecentReauthGuard. They are not release admission.",
+      "evidence_command": "git diff --unified=0 origin/dev..HEAD -- backend/src/common/tenancy/G3.3.first-half-operations.spec.ts | python3 -B -c 'import sys; d=sys.stdin.read().splitlines();print(\"G3.3 additions vs origin/dev: \"+\" \".join(s[1:].strip() for s in d if s.startswith(\"+\") and not s.startswith(\"+++\"))+\" deletions=\"+str(sum(s.startswith(\"-\") and not s.startswith(\"---\") for s in d)))'",
+      "evidence_log_line": "G3.3 additions vs origin/dev: 'access.duty_rules.platform.draft', 'access.duty_rules.platform.approve', 'access.duty_rules.platform.publish', deletions=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Controller handoff and all eight release-refusal checks passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-rules.controller.spec.ts",
+      "evidence_log_line": "Tests:       25 passed, 25 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — School HTTP route spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --verbose --runTestsByPath src/auth/duty-conflicts/duty-school.http.spec.ts",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — School BFF HTTP spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-school.bff.http.spec.ts",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Platform grant-only HTTP admission, refusals and replay spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-live.http.spec.ts",
+      "evidence_log_line": "Tests:       4 passed, 4 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Duty lifecycle service spec passed, including original-intent changed-content rejection; it does not cover the unrecorded alias regression.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-rules.service.spec.ts",
+      "evidence_log_line": "Tests:       26 passed, 26 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Standing guard spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-rules-standing.guard.spec.ts",
+      "evidence_log_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Approver binding and withdrawal spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts",
+      "evidence_log_line": "Tests:       9 passed, 9 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Grant issue, including scheduled grants, scoped conflicts and pagination, passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-held.issue.spec.ts",
+      "evidence_log_line": "Tests:       10 passed, 10 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Reinstatement spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-held.reinstate.spec.ts",
+      "evidence_log_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Role-path spec passed, including the former duplicate-side discrepancy.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose --runTestsByPath src/auth/duty-conflicts/duty-held.role-path.spec.ts",
+      "evidence_log_line": "Tests:       5 passed, 5 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Portal transport canonical-retry spec passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/pages/duty-rules/duty-transport.test.ts",
+      "evidence_log_line": "      Tests  1 passed (1)"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC6 — Portal intent identity and scoped paging specs passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/pages/duty-rules/duty-rules.test.ts",
+      "evidence_log_line": "      Tests  2 passed (2)"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6 — G3.3 had three named failures on this candidate. Base Git-blob enumeration and the relevant base provers reproduced them below.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --reporters=default --verbose=false --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "evidence_log_line": "Tests:       3 failed, 395 passed, 398 total"
+    },
+    {
+      "kind": "finding",
+      "claim": "INHERITED — G3.3 every catalogue entry has a row, named here when it has none. The missing set matches origin/dev, including eight duty-rule rows. Add real authority scenario rows, not exceptions.",
+      "evidence_command": "printf '%s\\n' \"$J168_G33\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - J168-G33-base-provers",
+      "evidence_log_line": "HEAD G3.3 every catalogue entry has a row, named here when it has none: missing=55 dutyRules=8 students=students.picker.list publication=analytics.participation_definition.publish sameMissingAsBase=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "INHERITED — G3.3 students.picker.list [STUDENTS_LIST_READ]. The base controller does not declare the guard expected by the base prover.",
+      "evidence_command": "printf '%s\\n' \"$J168_G33\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - J168-G33-base-provers",
+      "evidence_log_line": "origin/dev G3.3 students.picker.list: GET /api/v1/students/picker: StudentsListReadGuard is not declared"
+    },
+    {
+      "kind": "finding",
+      "claim": "INHERITED — G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]. The base positive case also returns LATER_EVALUATIONS_ONLY instead of ADMIT:mine.",
+      "evidence_command": "printf '%s\\n' \"$J168_G33\" | NODE_ENV=test nice -n 10 node -r ts-node/register/transpile-only - J168-G33-base-provers",
+      "evidence_log_line": "origin/dev G3.3 analytics.participation_definition.publish: positive=422 INDICATOR.DEFINITION.LATER_EVALUATIONS_ONLY expected=ADMIT:mine equal=false"
+    },
+    {
+      "kind": "fail",
+      "claim": "AC6 — FR-010.prototypeModulesAbsent.test.ts failed the exact reviewed list A bindings assertion on the candidate.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "evidence_log_line": "AssertionError: expected [ …(67) ] to deeply equal [ …(64) ]"
+    },
+    {
+      "kind": "finding",
+      "claim": "INHERITED — FR-010 ships exactly the reviewed list A bindings, so no unbound portal entry is admitted. The base Git-blob assertion has the same three unrelated extra bindings.",
+      "evidence_command": "nice -n 10 node - J168-FR010-AST-blobs",
+      "evidence_log_line": "origin/dev FR-010.prototypeModulesAbsent.test.ts: 'ships exactly the reviewed list A bindings, so no unbound portal entry is admitted' actual=65 expected=62 equal=false extra=/admin/core-subjects,/university/dvc/dashboard,/admin/classes remainingEqual=true"
+    },
+    {
+      "kind": "fact",
+      "claim": "The candidate's FR-010 extras match the base exactly; neither duty-rule binding is an extra.",
+      "evidence_command": "nice -n 10 node - J168-FR010-AST-blobs",
+      "evidence_log_line": "HEAD FR-010.prototypeModulesAbsent.test.ts: 'ships exactly the reviewed list A bindings, so no unbound portal entry is admitted' actual=67 expected=64 equal=false extra=/admin/core-subjects,/university/dvc/dashboard,/admin/classes remainingEqual=true"
+    },
+    {
+      "kind": "fact",
+      "claim": "The repair itself changed neither inherited red spec nor the pending, census or decider registrations.",
+      "evidence_command": "git diff --quiet 27039ea1cb..e914a264e5 -- '*pending*' '*census*' '*decider*' '*G3.3*' '*FR-010*' && printf 'No repair changes to pending, census, decider, G3.3 or FR-010\\n'",
+      "evidence_log_line": "No repair changes to pending, census, decider, G3.3 or FR-010"
+    },
+    {
+      "kind": "fact",
+      "claim": "The earlier tenant-owner adapter concern remains outside this delta; its implementation is unchanged against dev.",
+      "evidence_command": "git diff --quiet origin/dev..HEAD -- backend/src/auth/role-grants/session-elevation-owner-step-up.ts && printf 'session-elevation-owner-step-up.ts unchanged vs origin/dev\\n'",
+      "evidence_log_line": "session-elevation-owner-step-up.ts unchanged vs origin/dev"
+    },
+    {
+      "kind": "fact",
+      "claim": "The checkout remained clean at completion.",
+      "evidence_command": "test -z \"$(git --no-optional-locks status --porcelain)\" && printf 'git status --porcelain: clean\\n'",
+      "evidence_log_line": "git status --porcelain: clean"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

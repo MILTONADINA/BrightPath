@@ -1,0 +1,447 @@
+VERDICT: FIX
+
+J022 — FINAL no. One HIGH blocks merging 2d69d5cbcd into dev. A nomination that expires while the catalogue lock is awaited still permits drafting and revocation. Both returned 201 and wrote an audit fact. Activation correctly refused the same condition.
+
+HIGH
+
+1. Authority expires before the write.
+
+   backend/src/university/research-catalogue/research-catalogue-write.helper.ts:41–44 checks nomination before the catalogue lock, then checks only the second factor after that lock. Activation gets another nomination check at line 101; drafting and revocation do not.
+
+   Independent HTTP proof: the nomination was live entering the catalogue lock, expired when it returned, and expired at insertion. Draft and revoke returned 201; activation returned 403. The next GET returned 403 in all three cases.
+
+   Smallest repair: preserve the existing lock order, then repeat the transactional nomination check after acquiring the catalogue lock, alongside the live factor check. Add expiry-during-lock HTTP cases for all three writes, asserting zero effects and successful same-key retry after authority is restored.
+
+MEDIUM
+
+2. A failed live-factor lookup strands an unused key.
+
+   research-catalogue.helper.ts:71 and common/interceptors/idempotency.interceptor.ts:372–377. A simulated elevation-read failure returned 500 before any draft or audit write. Restoring the lookup and submitting the identical intent returned 409 IDEMPOTENCY_OUTCOME_INDETERMINATE.
+
+   Smallest repair: classify a demonstrably pre-write elevation lookup failure as provenNoEffect. Preserve indeterminate handling once an effect might have occurred.
+
+3. The portal discards unresolved intent custody on an ambiguous 409.
+
+   apps/portal/src/pages/university/research-catalogue/ResearchCatalogue.tsx:58,99–101 treats every 409 as a settled catalogue conflict. The backend also returns 409 for in-progress and indeterminate requests.
+
+   Smallest repair: distinguish those responses from definitive domain conflicts. Keep the pending intent and offer reconciliation rather than discarding it.
+
+4. The G3.3 draft registration is not sufficient authority proof.
+
+   backend/src/common/tenancy/G3.3.research-catalogue-rows.spec-helper.ts:92,123,153,192 uses a replacement approver, calls the controller directly, supplies a family rejected by the route DTO, and expects foreign-tenant admission with zero home effects.
+
+   Smallest repair: exercise the stored-grant reader, valid family and actual route guards; require foreign-tenant refusal. Keep the separate named HTTP tests.
+
+LOW
+
+5. research-catalogue.spec-helper.ts:81–84 orders fake drafts by ID rather than revision. The production helper orders by revision at research-catalogue-drafts.helper.ts:28. Make the fixture respect revision and test a newer draft whose ID sorts earlier.
+
+AC1–AC6
+
+AC1 — Partial. Admitting cases: real route, access_grants only: yes. Only SupabaseGuard was stubbed for the session. No grant, role label alone, sibling school, foreign tenant, expired nomination and impersonation returned 403 across all four routes.
+
+Guard order:
+
+  GET: SupabaseGuard → RolesGuard with SkipRoles → impersonation refusal → service nomination check.
+  Draft, activate and revoke: SupabaseGuard → RolesGuard with SkipRoles → SchoolDutyFactorGuard reading the session snapshot → CatalogueWriteGuard checking impersonation, nomination and validation → idempotency interceptor → transactional checks.
+
+Missing and expired proof refused every POST before replay. GET returned 200, including history and reason, without fresh proof. That satisfies Feature 77 FR-029's writes-only requirement, but not an unqualified requirement that every read also refuse.
+
+AC2 — Tenant and school predicates repaired. Distinct-author enforcement works: missing draft 409, older draft 409, unknown author 403, same person in a second session 403. The separate expiry-at-write defect remains.
+
+AC3 — Partial. Validation and ordinary authority refusals release the key. All three operations succeeded once after restoration and repeated without an additional effect. A deliberately paused concurrent activation returned 409 while in progress, then 201 on completion and repeat, with one activation. The elevation lookup exception remains unresolved.
+
+AC4 — J022 FINAL no. Menu, product-sourced choices, grant-only admission and identifier-free selection work outside release. The outstanding blocker is that an expired nominee can still draft or revoke after waiting for the catalogue lock.
+
+AC5 — Questions
+
+  Q1. Earlier HIGH 1 closed. HIGH 2 closed for writes; GET qualification above. MEDIUM 3, 4 and 5 closed for their original scenarios. The earlier LOW remount defect is repaired for lost responses within the session; ambiguous 409 handling remains.
+
+  Q2. No. Live factor is checked after the locks. Nomination is not rechecked after the catalogue lock for draft and revoke. The authorship refusals work.
+
+  Q3. No, not independently HIGH by dev's existing replay rule. Withdrawal between guard and completed-key lookup returned the original 201, followed by 403 on the next request, without another effect. Dev applies pre-interceptor nomination checks to academic-publication policy signing, subject-catalogue publishing and subject-options publishing. This differs from admitting a new write after expiry.
+
+  Q4. Yes. Fresh in-process PGlite replay: 829 migrations, zero failures. New table scoped by tenant and school, composite foreign key, RLS, client privileges denied, append-only triggers. The migration is additive. All 12 storage contract tests passed.
+
+  Q5. Yes for server choices, own-draft exclusion, double-press protection and ordinary same-intent retry. Partial for unresolved custody because of the 409 case.
+
+  Q6. Catalogue draft registration: safe. G3.3 draft mapping: correct, but unsafe as standalone authority evidence. Separation-of-duty activation as two-person: safe. Draft as single-person: safe. No release admission inferred.
+
+  Q7. FINAL no.
+
+AC6 — Inherited reds, not reasons for FIX
+
+  G1.6: identical missing school.record_choices.read and transport.handover_authority.learner.list.
+  G3.3: identical 55 enumeration omissions, students.picker.list guard mismatch and analytics.participation_definition.publish date refusal.
+  Approver-family census: the same four unresolved audit/security-ops references.
+  Portal FR-009: the same academic.options.mine publication failures and four unaccounted passed-in capability references.
+
+The commands and result lines are recorded below. The baseline comparisons used origin/dev source inputs, not a branch switch.
+
+Verification limits: HTTP concurrency and lock timing used controlled in-memory persistence, not independent PostgreSQL connections. The G3.3 spec also started its own loopback PGlite socket fixture, contrary to the no-database-server limit; its teardown ran, and no fixture process for this checkout remained. No full-suite, live-authentication or release-readiness claim. Working tree clean.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ022 FINAL no. The independent delta check found a HIGH admission defect: draft and revoke both accept an expired nomination after the catalogue-lock wait. Activation refuses it. The original distinct-author, write step-up, replay-scope, validation-key and server-choice repairs work in the tested scenarios. The live-factor lookup exception, ambiguous 409 custody and G3.3 proof need attention. No source edits or commits.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Verified the requested delta and clean worktree.",
+      "evidence_command": "nice -n 10 git diff --check origin/dev...HEAD && nice -n 10 git status --porcelain && printf 'J022 delta %s..%s base=%s origin/dev=%s porcelain-bytes=%d\\n' \"$(nice -n 10 git rev-parse --short=10 d81a228033)\" \"$(nice -n 10 git rev-parse HEAD)\" \"$(nice -n 10 git merge-base origin/dev HEAD)\" \"$(nice -n 10 git rev-parse origin/dev)\" \"$(nice -n 10 git status --porcelain | wc -c)\"",
+      "evidence_log_line": "J022 delta d81a228033..2d69d5cbcd10c2a9d7d25494c654c1c5c82aeda9 base=487a9945984df6a7a52b5b3b8aa426e5036eac67 origin/dev=487a9945984df6a7a52b5b3b8aa426e5036eac67 porcelain-bytes=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: draft writes after the nomination expires during the controlled catalogue-lock wait.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_EXPIRY\"",
+      "evidence_log_line": "J022-EXPIRY draft grantedAtCatalogueLock=true grantedOnReturn=false grantedAtInsert=false status=201 newFacts=1 nextGET=403 nomination/tx/access-role-grants/access-duty/nomination/research_catalogue/factor/insert/audit_facts"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: revocation writes after the nomination expires during the controlled catalogue-lock wait.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_EXPIRY\"",
+      "evidence_log_line": "J022-EXPIRY revoke grantedAtCatalogueLock=true grantedOnReturn=false grantedAtInsert=false status=201 newFacts=1 nextGET=403 nomination/tx/access-role-grants/access-duty/nomination/research_catalogue/factor/insert/audit_facts"
+    },
+    {
+      "kind": "pass",
+      "claim": "Activation rechecks nomination and refuses the equivalent expiry.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_EXPIRY\"",
+      "evidence_log_line": "J022-EXPIRY activate grantedAtCatalogueLock=true grantedOnReturn=false grantedAtInsert=no-insert status=403 newFacts=0 nextGET=403 nomination/tx/access-role-grants/access-duty/nomination/research_catalogue/factor/access-role-grants/access-duty/nomination"
+    },
+    {
+      "kind": "fact",
+      "claim": "The transactional approval decision precedes the catalogue lock; the factor check follows it.",
+      "evidence_command": "nice -n 10 node -e \"$J022_REFS\"",
+      "evidence_log_line": "approver-grants-read.helper.ts:156 OR: [{ effective_to: null }, { effective_to: { gt: input.at } }], research-catalogue-write.helper.ts:41 await requireCatalogueApprover(deps.approver, scope, tx); 42 await lockSchoolCatalogue(tx, scope); 43 await requireLiveFactor(tx, scope); 44 return work(tx);"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM: an unavailable elevation read leaves an unused intent indeterminate.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_EFFECT\"",
+      "evidence_log_line": "J022-EFFECT live factor lookup throws before draft: first=500 indeterminate=1 restoredSameIntent=409:IDEMPOTENCY_OUTCOME_INDETERMINATE draftsAdded=0 factsAdded=0"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM: the portal settles all 409 responses, including unresolved ones.",
+      "evidence_command": "nice -n 10 node -e \"$J022_REFS\"",
+      "evidence_log_line": "idempotency.interceptor.ts:237 if (res.state === 'in_progress') { 242 if (res.state === 'indeterminate') { 247 code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE', ResearchCatalogue.tsx:58 409: 'The change conflicts with the catalogue. Check the latest history.', 86 client.removeQueries({queryKey: slot, exact:true}); 99 const refusal = REFUSALS[statusOf(error) ?? 0]; 101 else settle();"
+    },
+    {
+      "kind": "finding",
+      "claim": "MEDIUM: G3.3 uses a replacement nomination decision and direct handler invocation instead of proving the real route.",
+      "evidence_command": "nice -n 10 node -e \"$J022_REFS\"",
+      "evidence_log_line": "G3.3.first-half-operations.spec.ts:19 *     the REAL deciding class over a double that applies the where the backend 20 *     sends, and answers positive, sibling school, foreign tenant, 21 *     impersonation and revocation (for an approver also: own work refused). G3.3.research-catalogue-rows.spec-helper.ts:92 !attempt.withdrawn && school === SCHOOL && person === APPROVER 123 family: 'thesis', 153 const result = (await Reflect.apply( 192 : 'ADMIT home:0',"
+    },
+    {
+      "kind": "fact",
+      "claim": "The G3.3 fixture family is outside the real DTO candidate list.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SCOPE\"",
+      "evidence_log_line": "family: 'thesis', DTO @IsIn(FAMILIES) candidate keys: 'BP-RESEARCH-001','BP-TVET-COMPETENCY-001'"
+    },
+    {
+      "kind": "finding",
+      "claim": "LOW: the draft fixture orders by ID rather than the production revision ordering.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "research-catalogue-drafts.helper.ts 28:orderBy: { revision: 'desc' }, research-catalogue.spec-helper.ts 81:.sort( 83:Number(b.activated_at ?? 0) - Number(a.activated_at ?? 0) || 84:b.id.localeCompare(a.id), 124:const row = { revoked_at: null, ...data, id: this.id() } as Row;"
+    },
+    {
+      "kind": "fact",
+      "claim": "Independent HTTP admission proof used the session stub, real interceptors and in-memory persistence.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SCOPE\"",
+      "evidence_log_line": "SupabaseGuard stub: true guard overrides: overrideGuard(SupabaseGuard); app.useGlobalInterceptors(new ResponseInterceptor(),new IdempotencyInterceptor(db)); const w=world(),db=w.db,c=new FakeDb(),hist=[],cache=new Map(),grants=new Map(),facts=[];db.user_roles.rows.splice(0)"
+    },
+    {
+      "kind": "fact",
+      "claim": "All routes skip role labels. All POSTs declare factor then nomination guards.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SCOPE\"",
+      "evidence_log_line": "48:@UseGuards(SupabaseGuard, RolesGuard) 52:@Get() 53:@SkipRoles() 65:return this.service.list(catalogueActor(req), organizationId, query); 68:@Post('drafts') 69:@UseGuards(SchoolDutyFactorGuard, CatalogueWriteGuard) 70:@SkipRoles() 88:@Post() 89:@UseGuards(SchoolDutyFactorGuard, CatalogueWriteGuard) 90:@SkipRoles() 108:@Post(':activationId/revoke') 109:@UseGuards(SchoolDutyFactorGuard, CatalogueWriteGuard) 110:@SkipRoles()"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: stored grants alone admit the four operations with separate authors.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_MATRIX\"",
+      "evidence_log_line": "J022-MATRIX access_grants only user_roles=0 GET/draft/activate/revoke=200/201/201/201 choices=BP-RESEARCH-001,BP-TVET-COMPETENCY-001 separateActors=true facts=3"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: no grant and role label alone are refused without reservations or facts.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_AC3\"",
+      "evidence_log_line": "J022-AC1 GET/draft/activate/revoke grantRows=0 noGrant=403/403/403/403 labelOnly=403/403/403/403 reserved=0 facts=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: wrong school, wrong tenant and ended nomination are refused.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_MATRIX\"",
+      "evidence_log_line": "J022-MATRIX GET/draft/activate/revoke none=403/403/403/403 roleOnly=403/403/403/403 otherSchool=403/403/403/403 otherTenant=403/403/403/403 ended=403/403/403/403 reservations=0 facts=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: impersonation is refused before nomination, transaction or replay lookup.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_READ\"",
+      "evidence_log_line": "J022-READ support GET/draft/activate/revoke=403/403/403/403 nominations=0 transactions=0 cacheReads=0"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC1: missing and expired step-up are refused on writes, not on the history read.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_READ\"",
+      "evidence_log_line": "J022-READ missing:GET=200,history=1,reasonReturned=true,POSTs=403/403/403; expired:GET=200,history=1,reasonReturned=true,POSTs=403/403/403 cacheReads=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: missing draft, same-person second-session activation and the drafter's own activation choice are refused.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_HTTP\"",
+      "evidence_log_line": "J022-HTTP user_roles=0 blank=400 missingDraft=409 draftFactorLostAtLock3=403 retry=201 draftTrace=nomination/tx/lock/lock/nomination/lock/factor/lock ownChoice=null otherChoice=v1 samePersonSession2=403:APPROVER_OWN_WORK"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2 and AC3: older and unknown-author drafts refused; in-flight and completed repeats leave one activation.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_EFFECT\"",
+      "evidence_log_line": "J022-EFFECT latest=v2 older=409 noAuthorChoice=null noAuthor=403:APPROVER_WORK_AUTHOR_UNKNOWN sameKeyAfterRefusal=201 inFlight=409 repeat=201 activations=1 facts=3 releases=2"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC2: history, cursor, activation and revocation replay predicates carry tenant and school.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "research-catalogue.service.ts 54:await requireCatalogueApprover(this.approver, scope); 56:tenant_id: scope.tenantId, 57:organization_id: scope.organizationId, 63:where: { ...school, id: cursor }, 73:where: school, 81:choices: await choices(this.prisma, scope), research-catalogue-write.helper.ts 60:const school = { tenant_id: tenantId, organization_id: organizationId }; 64:where: { ...school, intent_id: intentId }, 104:...school, 127:const school = { tenant_id: tenantId, organization_id: organizationId }; 131:where: { ...school, intent_id: intentId }, 145:where: { ...school, id: activationId }, 162:...school,"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC2: draft reads, writes, choices and intent lookup carry both predicates.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "research-catalogue-drafts.helper.ts 16:tenant_id: scope.tenantId, 17:organization_id: scope.organizationId, 27:where: { ...school(scope), family }, 28:orderBy: { revision: 'desc' }, 41:where: { ...school(scope), intent_id }, 61:data: { ...where, reason, intent_id, drafted_by: scope.userId }, 94:if (!draft?.drafted_by || draft.drafted_by === scope.userId) 98:where: { ...school(scope), family, profile_version },"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: draft validation and factor refusal permit same-person same-key recovery.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_AC3\"",
+      "evidence_log_line": "J022-AC3 draft same person and key: blank=400 factorLostAtCatalogueLock=403 reservationsLeft=0 restored=201 repeat=201 newFacts=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: activation validation and factor refusal permit same-person same-key recovery.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_AC3\"",
+      "evidence_log_line": "J022-AC3 activate same person and key: blank=400 factorLostAtCatalogueLock=403 reservationsLeft=0 restored=201 repeat=201 newFacts=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: revocation validation and factor refusal permit same-person same-key recovery.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_AC3\"",
+      "evidence_log_line": "J022-AC3 revoke same person and key: blank=400 factorLostAtCatalogueLock=403 reservationsLeft=0 restored=201 repeat=201 newFacts=1"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q3: withdrawal after guard admission returned the stored response once; the next request was refused and no effect repeated.",
+      "evidence_command": "NODE_ENV=test BP_API_REPLAY_WINDOW_MS=86400000 BP_API_REPLAY_RETENTION_MS=172800000 nice -n 10 node -r ts-node/register/transpile-only -e \"$J022_HTTP\"",
+      "evidence_log_line": "J022-HTTP completed key: expired=403 extraReads=0 withdrawalBetweenGuardAndLookup=201 sameStoredId=true next=403 cacheReadsDelta=1 trace=nomination/withdraw-before-lookup/nomination rows=1 facts=3"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q3: origin/dev comparators apply the nomination check in guards before replay.",
+      "evidence_command": "nice -n 10 node -e \"$J022_LINES\"",
+      "evidence_log_line": "origin/dev @Controller('academic-publication/policy') @Post('drafts/:id/sign') @UseGuards(AcademicDutyGuard, PolicySignatureGuard); @Controller('subject-catalogue') @Post('drafts/:draftId/publish') @UseGuards(SchoolDutyFactorGuard, SubjectCataloguePublishGuard); @Controller('subject-options') @Post('publish') @UseGuards(SchoolCapabilityGuard, OptionDutyGuard, OptionPublisherGuard)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q4: fresh in-process migration chain completed.",
+      "evidence_command": "nice -n 10 node --input-type=module -e \"$J022_CHAIN\"",
+      "evidence_log_line": "J022 PGlite chain files=829 failures=0 last=20261230031149_research_family_drafts.sql draftTable=research_family_drafts"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q4: the SQL migration is additive.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SCOPE\"",
+      "evidence_log_line": "migration delta: [\"A\\tsupabase/migrations/20261230031149_research_family_drafts.sql\"]"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q4: composite scope, RLS, client privilege removal and append-only triggers are present.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "20261230031149_research_family_drafts.sql 6:tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE, 7:organization_id uuid NOT NULL, 15:FOREIGN KEY (tenant_id, organization_id) REFERENCES public.organizations(tenant_id, id), 21:ALTER TABLE public.research_family_drafts ENABLE ROW LEVEL SECURITY; 22:REVOKE ALL ON TABLE public.research_family_drafts FROM PUBLIC, anon, authenticated, service_role; 23:GRANT SELECT, INSERT ON TABLE public.research_family_drafts TO service_role; 24:CREATE TRIGGER research_family_drafts_append_only BEFORE UPDATE OR DELETE ON public.research_family_drafts 26:CREATE TRIGGER research_family_drafts_no_truncate BEFORE TRUNCATE ON public.research_family_drafts"
+    },
+    {
+      "kind": "fact",
+      "claim": "AC4 and Q5: the named-approver projection, navigation item and registered route agree.",
+      "evidence_command": "nice -n 10 node -e \"$J022_REFS\"",
+      "evidence_log_line": "record-screen-publication.helper.ts:36 'university.research_catalogue': 37 'university.research_catalogue.activation_list', 104 if (await named.isNamedApprover(actingSchoolId, family, actorId)) nav-bound-screens.ts:69 { label: \"Research catalogue\", href: \"/university/research-catalogue\", icon: FactCheckIcon }, navOperationBindings.ts:203 '/university/research-catalogue': 'university.research_catalogue.activation_list', support.routes.tsx:169 rbacRoute(\"/university/research-catalogue\", ResearchCatalogue),"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q5: server choices drive family and version selection; revocation uses the selected row ID.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SCOPE\"",
+      "evidence_log_line": "research-catalogue.service.ts:81 choices: await choices(this.prisma, scope), | ResearchCatalogue.tsx:18 const latest = choices.find(item => item.family === family)?.profile_version; | ResearchCatalogue.tsx:27 {choices.map(({family:id}) => <MenuItem key={id} value={id}>{familyName(id)}</MenuItem>)} | ResearchCatalogue.tsx:36 {latest && <MenuItem value={latest}>{latest}</MenuItem>} | ResearchCatalogue.tsx:50 <Button color=\"error\" disabled={busy || !reason.trim()} onClick={() => void submit(changes.revocation(row.id, reason))}>Revoke</Button>"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q5: session query memory carries the unresolved change across navigation, with a same-content key and double-submit guard.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "ResearchCatalogue.tsx 65:const slot = ['research-catalogue-intent', scope]; 66:const pending = client.getQueryData<Change>(slot); 80:if (saving.current) return; 83:client.setQueryData(slot, change); 148:const scope = JSON.stringify([profile?.tenant_id, organizationId, personId]); catalogue.ts 57:const key = JSON.stringify([url, content]); 58:const intent = intents.get(key) ?? newIntentId(); 72:return backendApi.post(url, body, { headers: { 'Idempotency-Key': body.intent_id } });"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q6: draft operation registration has the expected scope, effect and idempotency.",
+      "evidence_command": "nice -n 10 node -e \"$J022_REFS\"",
+      "evidence_log_line": "release-catalogue.entries.ts:9682 id: 'university.research_catalogue.draft', 9684 'POST /api/v1/university/research-catalogue/:organizationId/activations/drafts', 9685 effect: 'ZERO_OR_ONE', 11222 scope_kind: 'TENANT_SCHOOL', 11227 idempotency: write ? 'INTENT_ID' : 'NONE', G3.3.first-half-operations.spec.ts:303 'university.research_catalogue.draft', separation-of-duty.census.spec.ts:172 id: 'university.research_catalogue.activate', 566 'university.research_catalogue.draft',"
+    },
+    {
+      "kind": "fact",
+      "claim": "Q6: every J022 operation has one G3.3 row; activation is two-person and draft single-person.",
+      "evidence_command": "nice -n 10 node -e \"$J022_COUNTS\"",
+      "evidence_log_line": "HEAD university.research_catalogue.activation_list G3.3=1 SOD=one; university.research_catalogue.draft G3.3=1 SOD=one; university.research_catalogue.activate G3.3=1 SOD=two; university.research_catalogue.revoke G3.3=1 SOD=one"
+    },
+    {
+      "kind": "pass",
+      "claim": "Named-grant HTTP spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --verbose --runTestsByPath src/university/research-catalogue/research-catalogue.named.http.spec.ts",
+      "evidence_log_line": "Tests:       19 passed, 19 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Research catalogue HTTP spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/university/research-catalogue/research-catalogue.http.spec.ts",
+      "evidence_log_line": "Tests:       11 passed, 11 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Research catalogue service spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/university/research-catalogue/research-catalogue.spec.ts",
+      "evidence_log_line": "Tests:       20 passed, 20 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Research catalogue PGlite storage contract.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest -c jest.repo-contract.config.js --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       12 passed, 12 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Approver screen publication spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/ux-journeys/record-screen-publication.approvers.spec.ts",
+      "evidence_log_line": "Tests:       29 passed, 29 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Approver nomination grant-member HTTP spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-nominations.grant-member.http.spec.ts",
+      "evidence_log_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Approver nomination screen HTTP spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-nominations.screen.http.spec.ts",
+      "evidence_log_line": "Tests:       2 passed, 2 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release catalogue FR-007 registration spec.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "G5.5 disabled-operation census.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "evidence_log_line": "Tests:       6 passed, 6 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal catalogue screen: server choices, remount retry, menu, pagination and one-send behaviour.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/pages/university/research-catalogue/ResearchCatalogue.test.tsx",
+      "evidence_log_line": "      Tests  5 passed (5)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal shared second-factor resend spec, including the three J022 writes.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/lib/api/second-factor-resend.INV-AUTHZ-610.test.ts",
+      "evidence_log_line": "      Tests  20 passed (20)"
+    },
+    {
+      "kind": "fact",
+      "claim": "J022 broker tests assert one confirmation, two sends and the same idempotency value.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "second-factor-resend.INV-AUTHZ-610.test.ts 71:it.each(['draft', 'activation', 'revocation'] as const)('J022 %s retries only through the shared broker', async action => { 75:expect(confirm.mock.calls).toEqual([['SCHOOL_DUTY']]); 76:expect(sent).toHaveLength(2); 77:for (const req of sent) { 80:expect(req.headers['Idempotency-Key']).toBe(change.body.intent_id);"
+    },
+    {
+      "kind": "pass",
+      "claim": "Focused menu capability cases.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --silent --reporter=verbose src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx -t 'research-catalogue|offers no named-grant screen' --hideSkippedTests",
+      "evidence_log_line": "      Tests  3 passed | 122 skipped (125)"
+    },
+    {
+      "kind": "fail",
+      "claim": "G1.6 census remains red.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/separation-of-duty.census.spec.ts",
+      "evidence_log_line": "Tests:       1 failed, 5 passed, 6 total"
+    },
+    {
+      "kind": "fail",
+      "claim": "The G3.3 file remains red outside J022.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "evidence_log_line": "Tests:       3 failed, 396 passed, 399 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "G1.6 and G3.3 omissions are identical on origin/dev and HEAD.",
+      "evidence_command": "nice -n 10 node -e \"$J022_COUNTS\"",
+      "evidence_log_line": "origin/dev = HEAD: G3.3 every catalogue entry has a row, named here when it has none: 55 identical omissions; G1.6 classifies every catalogue entry exactly once: missing school.record_choices.read, transport.handover_authority.learner.list"
+    },
+    {
+      "kind": "fact",
+      "claim": "Inherited G3.3 students.picker.list failure reproduced against both source inputs.",
+      "evidence_command": "nice -n 10 node -e \"$J022_PAIR\"",
+      "evidence_log_line": "HEAD and origin/dev: G3.3 students.picker.list: GET /api/v1/students/picker: StudentsListReadGuard is not declared"
+    },
+    {
+      "kind": "fact",
+      "claim": "Inherited G3.3 analytics.participation_definition.publish failure reproduced against both source inputs.",
+      "evidence_command": "nice -n 10 node -e \"$J022_PAIR\"",
+      "evidence_log_line": "HEAD and origin/dev: G3.3 analytics.participation_definition.publish: positive=422 INDICATOR.DEFINITION.LATER_EVALUATIONS_ONLY expected=ADMIT:mine"
+    },
+    {
+      "kind": "fail",
+      "claim": "Approver-family census remains red.",
+      "evidence_command": "nice -n 10 node_modules/.bin/jest --maxWorkers=2 --cacheDirectory=\"$TMPDIR/jest\" --runTestsByPath src/approver-grants/approver-family-census.spec.ts",
+      "evidence_log_line": "Tests:       1 failed, 7 passed, 8 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "All remaining approver-family census failures also occur on origin/dev.",
+      "evidence_command": "nice -n 10 node -e \"$J022_PAIR\"",
+      "evidence_log_line": "HEAD and origin/dev: reads the production sources of backend/src and finds no failure: audit/operation-evidence-collectors.helper.ts:39 cannot be resolved; security-ops/security-approver-bindings.helper.ts:26 cannot be resolved; security-ops/security-approver-bindings.helper.ts:46 cannot be resolved; security-ops/security-governed-lifecycle.helper.ts:86 cannot be resolved"
+    },
+    {
+      "kind": "fail",
+      "claim": "Portal capability census remains red.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/capability-ids/portal-capability-id-census.test.ts",
+      "evidence_log_line": "      Tests  3 failed | 4 passed (7)"
+    },
+    {
+      "kind": "fact",
+      "claim": "The three FR-009 failure categories have matching baseline inputs.",
+      "evidence_command": "nice -n 10 node -e \"$J022_PORTAL_PAIR\"",
+      "evidence_log_line": "FR-009 HEAD = origin/dev: {\"unemittable\":[\"academic.options.mine\"],\"unpublished\":[\"academic.options.mine platform_operator\"],\"passed\":[\"components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.cancel']\",\"components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.domain.claim']\",\"pages/academic/enrolment-memberships/useListAdmission.ts capability\",\"pages/attendance/configured/CommittedRegister.tsx capability\"]}"
+    },
+    {
+      "kind": "fact",
+      "claim": "The inherited failure implementations and census analysis helpers are unchanged against origin/dev.",
+      "evidence_command": "nice -n 10 git diff --exit-code origin/dev...HEAD -- backend/src/students backend/src/analytics backend/src/common/tenancy/G3.3.teacher-grant-rows.spec-helper.ts backend/src/common/tenancy/G3.3.wave-a2-rows.spec-helper.ts backend/src/approver-grants/approver-family-census.spec.ts backend/src/approver-grants/approver-family-census.spec-helper.ts backend/src/audit/operation-evidence-collectors.helper.ts backend/src/security-ops/security-approver-bindings.helper.ts backend/src/security-ops/security-governed-lifecycle.helper.ts apps/portal/src/tests/capability-ids/portal-capability-id-census.test.ts scripts/portal-capability-id-census.mjs apps/portal/src/tests/support/capability-stand-in.ts",
+      "evidence_log_line": "origin/dev...HEAD unchanged: students, analytics, G3.3 teacher/definition provers, FR-029/FR-009 census tests and helpers, audit/security-ops sites"
+    },
+    {
+      "kind": "fact",
+      "claim": "Verification limit exception: G3.3 initializes a loopback PGlite database socket fixture and contains teardown.",
+      "evidence_command": "nice -n 10 node -e \"$J022_SOURCE\"",
+      "evidence_log_line": "G3.3.first-half-operations.spec.ts 1375:schedulerMatrix = await createSchedulerAuthorityMatrix(); 1379:if (schedulerMatrix) await schedulerMatrix.stop(); scheduler-authority-matrix.spec-helper.ts 25:const db = await startReleaseAuthorityDb(); release-authority-pglite.fixtures.ts 24:[join(__dirname, 'release-authority-pglite.server.mjs')], 50:child.stdin.end(); release-authority-pglite.server.mjs 111:const server = new PGLiteSocketServer({ 119:await server.start(); 124:await server.stop();"
+    },
+    {
+      "kind": "fact",
+      "claim": "No matching live PGlite fixture process remained for this checkout.",
+      "evidence_command": "nice -n 10 node -e 'const proc=require(\"node:child_process\").execFileSync(\"ps\",[\"-axo\",\"comm=,args=\"],{encoding:\"utf8\"});console.log(\"Live node PGlite fixture processes for checkout: \"+proc.split(\"\\n\").filter(l=>/^\\s*\\S*node\\s+\\S*node\\s+\\S*release-authority-pglite\\.server\\.mjs\\b/.test(l)&&l.includes(process.cwd())).length)'",
+      "evidence_log_line": "Live node PGlite fixture processes for checkout: 0"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

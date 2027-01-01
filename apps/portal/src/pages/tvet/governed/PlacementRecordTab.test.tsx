@@ -1,59 +1,103 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
 import { PlacementRecordTab } from './PlacementRecordTab';
+import { PATH, draft, server } from './test-server';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'author' } }) }));
-const path = '/tvet/placement-record-requests';
-const draft = (id: string, attachmentId: string, over: Record<string, unknown> = {}) => ({
-  id, author_id: 'colleague', decision: null,
-  payload: { attachmentId, partnerId: 'p1', baseVersion: 0, withdrawn: false }, ...over,
-});
-/** The two lookups name a1 and a2 with one partner; everything else is the request list. */
-const server = (rows: unknown[], next: string | null = null) => async (url: string) => {
-  if (url === '/tvet/attachments') return { data: [
-    { id: 'a1', company_name: 'First site' }, { id: 'a2', company_name: 'Second site' },
-  ] };
-  if (url === '/tvet/partners') return { data: { data: [{ id: 'p1', company_name: 'Partner' }] } };
-  return { data: { data: rows, next_cursor: next } };
-};
-const view = () => render(
-  <QueryClientProvider client={new QueryClient()}><PlacementRecordTab organizationId="school" mayDraft={false} mayReview /></QueryClientProvider>,
-);
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
-
-it('J085 explains both missing sources instead of accepting typed ids', async () => {
-  api.get.mockResolvedValue({ data: { data: [], next_cursor: null } });
-  render(<QueryClientProvider client={new QueryClient()}><PlacementRecordTab organizationId="school" mayDraft /></QueryClientProvider>);
-  expect(await screen.findByText(/register an industry partner/i)).toBeTruthy();
-  expect(screen.getByText(/create an attachment/i)).toBeTruthy();
-  expect(api.get).toHaveBeenCalledWith('/tvet/attachments');
-  expect(api.get).toHaveBeenCalledWith('/tvet/placement-record-requests', {
-    params: { own: 'true', organization_id: 'school', limit: 100 },
-  });
+beforeEach(() => {
+  api.get.mockReset();
+  api.post.mockReset();
 });
 
-it('J085 only offers independent review, sends the selected request and binds its retry header', async () => {
-  api.get.mockImplementation(server([
-    draft('self', 'a1', { author_id: 'author' }),
-    draft('other', 'a2'),
-  ]));
+const view = (mayDraft = false) => render(
+  <QueryClientProvider client={new QueryClient()}><PlacementRecordTab organizationId="school" mayDraft={mayDraft} /></QueryClientProvider>,
+);
+const pick = async (name: RegExp, option: string) => {
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name }));
+  fireEvent.click(await within(await screen.findByRole('listbox')).findByText(option));
+};
+const fill = (name: RegExp, value: string) =>
+  fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
+
+it('J085 explains both missing sources instead of accepting typed ids', async () => {
+  api.get.mockImplementation(server({ attachments: [], partners: [] }));
+  view(true);
+  expect(await screen.findByText(/register an industry partner/i)).toBeTruthy();
+  expect(await screen.findByText(/create an attachment/i)).toBeTruthy();
+});
+
+it('J085 publishes the newest draft with its reviewed version and picked evidence', async () => {
+  api.get.mockImplementation(server({
+    mayReview: true,
+    rows: [draft('self', { author_id: 'author' }), draft('other', { version: 2 })],
+  }));
   api.post.mockResolvedValue({ data: {} });
-  render(<QueryClientProvider client={new QueryClient()}><PlacementRecordTab organizationId="school" mayDraft={false} mayReview /></QueryClientProvider>);
+  view();
   fireEvent.click(await screen.findByRole('button', { name: 'Publish' }));
-  fireEvent.change(screen.getByRole('textbox', { name: /Reason/ }), { target: { value: ' checked ' } });
-  fireEvent.change(screen.getByRole('textbox', { name: /Evidence/ }), { target: { value: 'register' } });
+  fill(/Reason/, ' checked ');
+  await pick(/Evidence/, 'Plan version 1');
   const button = screen.getByRole('button', { name: 'Publish' });
   fireEvent.click(button);
   fireEvent.click(button);
   await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
   const intent = api.post.mock.calls[0][1].intent_id;
-  expect(intent).toBeTruthy();
-  expect(api.post).toHaveBeenCalledWith(`${path}/other/review`, {
-    decision: 'approve', reason: 'checked', evidence_ref: 'register', organization_id: 'school', intent_id: intent,
+  expect(api.post).toHaveBeenCalledWith(`${PATH}/other/review`, {
+    decision: 'approve', reason: 'checked', evidence_ref: 'plan:e1', organization_id: 'school',
+    intent_id: intent, reviewed_version: 2,
   }, { headers: { 'Idempotency-Key': intent } });
+});
+
+it('J085 offers no publication of an older draft, of an unlisted name, or to the drafter', async () => {
+  api.get.mockImplementation(server({
+    mayReview: true,
+    rows: [
+      draft('older', { newest: false }),
+      draft('unlisted', { payload: { attachmentId: 'gone', partnerId: 'p1' } }),
+    ],
+  }));
+  view();
+  expect(await screen.findAllByRole('button', { name: 'Reject' })).toHaveLength(2);
+  expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+});
+
+it('J085 offers no decision when the list answers that the caller is not the approver', async () => {
+  api.get.mockImplementation(server({ rows: [draft('other')] }));
+  view();
+  expect(await screen.findByText('Waiting for review')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+});
+
+it('J085 reads every page of a picker and drafts by picking, with one intent after a lost answer', async () => {
+  api.get.mockImplementation(server());
+  api.post.mockRejectedValueOnce(new Error('lost')).mockResolvedValue({ data: {} });
+  view(true);
+  await pick(/Attachment/, 'First site');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Draft a record' })).toBeEnabled());
+  const once = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Draft a record' }));
+    await pick(/Industry partner/, 'Second page partner');
+    await pick(/Evidence/, 'Plan version 1');
+    fireEvent.change(screen.getByLabelText(/Effective from/), { target: { value: '2026-03-01T08:00' } });
+    fill(/Reason/, 'checked');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  };
+  await once();
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled());
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await once();
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+  const [first, second] = api.post.mock.calls;
+  expect(first[0]).toBe(PATH);
+  expect(first[1]).toMatchObject({
+    organization_id: 'school', attachment_id: 'a1', partner_id: 'p2', evidence_ref: 'plan:e1', base_version: 2,
+  });
+  expect(second[1]).toEqual(first[1]);
 });
 
 it('AC-D keeps the same intent after lost answers, whitespace and undo, not changes', async () => {
@@ -70,32 +114,6 @@ it('AC-D keeps the same intent after lost answers, whitespace and undo, not chan
   expect(first).toEqual(trimmed);
   expect(first).toEqual(undone);
   expect(first[1]).not.toEqual(different[1]);
-});
-
-const cases: [string, unknown[], string | null][] = [
-  ['two drafts wait for one attachment and none is known newest',
-    [draft('x', 'a1'), draft('y', 'a1')], null],
-  ['the draft was made against a version that is no longer published',
-    [draft('old', 'a1'), draft('done', 'a1', { decision: 'approve' })], null],
-  ['the draft names an attachment no list returns', [draft('z', 'gone')], null],
-  ['more requests are still unread', [draft('one', 'a1')], 'one'],
-];
-
-it.each(cases)('J085 offers no publication when %s', async (_, rows, next) => {
-  api.get.mockImplementation(server(rows, next));
-  view();
-  expect((await screen.findAllByRole('button', { name: 'Reject' })).length).toBeGreaterThan(0);
-  await waitFor(() => expect(api.get).toHaveBeenCalledWith('/tvet/partners', { params: { limit: 100 } }));
-  expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
-});
-
-it('J085 offers the draft made against the published version', async () => {
-  api.get.mockImplementation(server([
-    draft('next', 'a1', { payload: { attachmentId: 'a1', partnerId: 'p1', baseVersion: 1 } }),
-    draft('done', 'a1', { decision: 'approve' }),
-  ]));
-  view();
-  expect(await screen.findByRole('button', { name: 'Publish' })).toBeTruthy();
 });
 
 it('J085 keeps one intent for one content when the form is closed after a lost answer', async () => {

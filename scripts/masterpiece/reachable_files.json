@@ -9805,6 +9805,7 @@
 "backend/src/institution-rules/dto/institution-rules-curriculum.dto.ts",
 "backend/src/institution-rules/dto/institution-rules-responses.dto.ts",
 "backend/src/institution-rules/dto/institution-rules-tvet.dto.ts",
+"backend/src/institution-rules/institution-rule-duty.helper.ts",
 "backend/src/institution-rules/institution-rules-accreditors-routes.helper.ts",
 "backend/src/institution-rules/institution-rules-accreditors.controller.ts",
 "backend/src/institution-rules/institution-rules-accreditors.swagger.ts",
